@@ -17,17 +17,17 @@ Workflow: work on `development`. When a phase is done and checked in the browser
 - [x] 0.8 Optional: `chunkSizeWarningLimit` in Vite config to silence the Three.js bundle warning.
 
 ## Phase 1: Retro render pipeline (`src/core/renderer.js`, `src/shaders/`)
-- [ ] 1.1 Render the scene into a low-res `WebGLRenderTarget` (height 240, width from aspect ratio), `NearestFilter`, no antialias.
-- [ ] 1.2 Full-screen quad pass that draws the target to the canvas, scaled up with nearest sampling. Handle window resize.
-- [ ] 1.3 Post shader (`post.frag`): color quantization + 4x4 Bayer ordered dithering.
-- [ ] 1.4 Add animated film grain (time uniform) to the post pass.
-- [ ] 1.5 Optional vignette in the post pass.
-- [ ] 1.6 Retro material helper: patch `MeshLambertMaterial` with `onBeforeCompile` to snap clip-space vertices to a grid (vertex wobble). One global toggle.
-- [ ] 1.7 Affine texture warp in the same helper, behind its own toggle, off by default.
-- [ ] 1.8 Texture loader helper: `NearestFilter`, no mipmaps, sRGB color space.
-- [ ] 1.9 Central config object (`src/config.js`): internal resolution, fog color/density, dither strength, grain, wobble on/off. Every later tuning step edits only this.
-- [ ] 1.10 Dev-only debug keys (e.g. F1 toggles effects, F2 shows FPS via `stats.js` or a tiny counter).
-- [ ] 1.11 Check: placeholder scene looks PS1-ish, steady 60fps.
+- [x] 1.1 Render the scene into a low-res `WebGLRenderTarget` (height 240, width from aspect ratio), `NearestFilter`, no antialias.
+- [x] 1.2 Full-screen quad pass that draws the target to the canvas, scaled up with nearest sampling. Handle window resize.
+- [x] 1.3 Post shader (`post.frag`): color quantization + 4x4 Bayer ordered dithering.
+- [x] 1.4 ~~Film grain in the post pass.~~ Dropped for now: animated grain shimmered, static grain covered the dither, grain mixed into the dither looked off.
+- [x] 1.5 Optional vignette in the post pass.
+- [x] 1.6 Retro material helper: patch `MeshLambertMaterial` with `onBeforeCompile` to snap clip-space vertices to a grid (vertex wobble). One global toggle.
+- [x] 1.7 Affine texture warp in the same helper, behind its own toggle, off by default.
+- [x] 1.8 Texture loader helper: `NearestFilter`, no mipmaps, sRGB color space.
+- [x] 1.9 Central config object (`src/config.js`): internal resolution, fog color/density, dither strength, grain, wobble on/off. Every later tuning step edits only this.
+- [x] 1.10 Dev-only debug keys (e.g. F1 toggles effects, F2 shows FPS via `stats.js` or a tiny counter).
+- [x] 1.11 Check: placeholder scene looks PS1-ish, steady 60fps.
 
 ## Phase 2: First person controls (`src/core/controls.js`)
 - [ ] 2.1 Start screen: dark overlay with "click to enter" in a retro font. Click → pointer lock.
