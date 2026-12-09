@@ -4,7 +4,9 @@ import { retroMaterial } from './core/retroMaterial.js'
 import { retroTexture } from './core/textures.js'
 import { createControls } from './core/controls.js'
 import { createFlashlight } from './core/flashlight.js'
+import { createInteraction } from './core/interact.js'
 import { createStartScreen } from './ui/startScreen.js'
+import { createPrompt } from './ui/prompt.js'
 import { config } from './config.js'
 
 // Placeholder scene: confirms Vite + Three.js build and deploy work.
@@ -55,9 +57,20 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyF' && !e.repeat && controls.isLocked) flashlight.toggle()
 })
 
+const interaction = createInteraction(camera, controls)
+// Placeholder until the Sprig room (Phase 5) and overlay (Phase 4).
+interaction.register({ mesh: box, label: 'Sprig', onInteract: () => console.log('[interact] Sprig') })
+
 const startScreen = createStartScreen(() => controls.lock())
-controls.onLock(() => startScreen.hide())
-controls.onUnlock(() => startScreen.show({ paused: true }))
+const prompt = createPrompt()
+controls.onLock(() => {
+  startScreen.hide()
+  prompt.setVisible(true)
+})
+controls.onUnlock(() => {
+  startScreen.show({ paused: true })
+  prompt.setVisible(false)
+})
 
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight
@@ -74,6 +87,8 @@ renderer.setAnimationLoop((t) => {
   const dt = Math.min((t - last) / 1000, 0.1)
   last = t
   controls.update(dt)
+  interaction.update()
+  prompt.setLabel(interaction.target?.label ?? null)
   flashlight.update(dt, t / 1000)
   bulb.intensity = 4 + Math.sin(t * 0.02) * Math.sin(t * 0.007) * 0.6
   renderer.render(scene, camera)

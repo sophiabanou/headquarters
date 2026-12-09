@@ -44,6 +44,11 @@ export const config = {
     pitchLimit: 80,
   },
 
+  interact: {
+    // Default reach from the eyes, meters. Interactables can override it.
+    range: 2,
+  },
+
   headBob: {
     on: true,
     // Vertical bob in meters at walk speed. Side sway is a fraction of this.

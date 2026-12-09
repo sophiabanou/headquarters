@@ -37,15 +37,15 @@ Workflow: work on `development`. When a phase is done and checked in the browser
 - [x] 2.5 Collision: list of axis-aligned boxes from world geometry; move the player capsule/circle per axis and slide along walls.
 - [x] 2.6 Flashlight: `SpotLight` attached to the camera, soft edge, slight lag/sway toward look direction. Toggle with F.
 - [x] 2.7 Pointer lock lost (Esc) → show pause/start screen again; click resumes.
-- [ ] 2.8 Check: can walk around the placeholder floor, can't walk through the cube.
+- [x] 2.8 Check: can walk around the placeholder floor, can't walk through the cube.
 
 ## Phase 3: Interaction (`src/core/interact.js`, `src/ui/prompt.js`)
-- [ ] 3.1 Crosshair dot (DOM, center of screen, very small).
-- [ ] 3.2 Interactable registry: objects register `{ mesh, label, range, onInteract }`.
-- [ ] 3.3 Raycast from screen center each frame (or every few frames) against registered meshes only, within range.
-- [ ] 3.4 Prompt UI: `[E] Sprig` in a retro font when something is targeted.
-- [ ] 3.5 E key (and left click while locked) fires `onInteract`.
-- [ ] 3.6 Check: placeholder cube shows a prompt and logs on E.
+- [x] 3.1 Crosshair dot (DOM, center of screen, very small).
+- [x] 3.2 Interactable registry: objects register `{ mesh, label, range, onInteract }`.
+- [x] 3.3 Raycast from screen center each frame (or every few frames) against registered meshes only, within range.
+- [x] 3.4 Prompt UI: `[E] Sprig` in a retro font when something is targeted.
+- [x] 3.5 E key (and left click while locked) fires `onInteract`.
+- [x] 3.6 Check: placeholder cube shows a prompt and logs on E.
 
 ## Phase 4: Tool overlay (`src/ui/overlay.js`)
 - [ ] 4.1 Read `src/projects.json`; resolve each `url` against the site origin.
