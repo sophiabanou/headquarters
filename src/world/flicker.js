@@ -17,14 +17,21 @@ function noise(t) {
 
 // Drives a light (and optionally its glowing bulb mesh) with irregular flicker: a slow waver,
 // plus random bursts where it stutters dim. Options override config.lights.flicker.
-export function flickerLight(light, { bulb = null, ...options } = {}) {
-  const o = { ...config.lights.flicker, ...options }
+// seen() → false switches to the `unseen` options: a light that misbehaves only when unwatched.
+export function flickerLight(light, { bulb = null, seen = null, unseen = {}, ...options } = {}) {
+  const calm = { ...config.lights.flicker, ...options }
+  const restless = { ...calm, ...unseen }
   const base = light.intensity
   const bulbColor = bulb?.material.color.clone()
   let t = Math.random() * 1000
   let burst = 0
+  let level = 1
 
   function update(dt) {
+    const watched = !seen || seen()
+    const o = watched ? calm : restless
+    // Caught in the act: it steadies the moment you look.
+    if (seen && watched) burst = 0
     t += dt
     let k = 1 + (noise(t * 2.3) - 0.5) * 2 * o.waver
 
@@ -36,10 +43,17 @@ export function flickerLight(light, { bulb = null, ...options } = {}) {
       burst = 0.06 + Math.random() * 0.5
     }
 
+    level = k
     light.intensity = base * k
     // A cooling filament still glows, so the bulb dims but never vanishes.
     if (bulb) bulb.material.color.copy(bulbColor).multiplyScalar(Math.max(BULB_MIN, Math.min(k, 1)))
   }
 
-  return { update }
+  return {
+    update,
+    // Current brightness relative to the light's base, ~0.2..1.06.
+    get level() {
+      return level
+    },
+  }
 }

@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { config } from '../config.js'
 
 const CENTER = new THREE.Vector2(0, 0)
+const scratch = new THREE.Vector3()
 
 // Things the player can use, which one is under the crosshair, and E / left click to use it.
 export function createInteraction(camera, controls) {
@@ -53,6 +54,13 @@ export function createInteraction(camera, controls) {
     if (entry && hit.distance <= entry.range) target = entry
   }
 
+  // Distance from `point` to the closest interactable's origin, or Infinity if there are none.
+  function nearestDistance(point) {
+    let best = Infinity
+    for (const mesh of roots) best = Math.min(best, mesh.getWorldPosition(scratch).distanceTo(point))
+    return best
+  }
+
   function fire() {
     if (controls.isLocked && target) target.onInteract?.(target)
   }
@@ -68,6 +76,7 @@ export function createInteraction(camera, controls) {
   return {
     register,
     update,
+    nearestDistance,
     get target() {
       return target
     },

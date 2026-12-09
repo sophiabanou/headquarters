@@ -3,6 +3,8 @@ import { materials } from './materials.js'
 import { retroMaterial } from '../core/retroMaterial.js'
 import { retroTexture } from '../core/textures.js'
 import { flickerLight } from './flicker.js'
+import { createSurface, lumpy, PROFILES } from './tissue.js'
+import { inView } from '../core/view.js'
 import { config } from '../config.js'
 
 const WALL_THICKNESS = 0.2
@@ -10,6 +12,9 @@ const FRAME = 0.06
 const LEAF = 0.05
 // Seconds for a door to swing fully open or shut.
 const DOOR_SWING_TIME = 1.1
+
+// How far skinned walls run past the floor and ceiling, meters.
+const SKIN_OVERLAP = 0.2
 
 const LEAK_OPACITY = 0.6
 const LEAK_LENGTH = 0.8
@@ -83,7 +88,16 @@ function signMaterial(text) {
   ctx.fillText(text.toUpperCase(), 48, 15)
   // Faintly self-lit so it can be read in the dark without the flashlight.
   const map = retroTexture(new THREE.CanvasTexture(canvas))
-  return retroMaterial({ map, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.35 })
+  return retroMaterial({
+    map,
+    emissive: 0xffffff,
+    emissiveMap: map,
+    emissiveIntensity: 0.35,
+    // Vertex wobble snaps the plaque and its backing plate apart, so they fight at an angle.
+    polygonOffset: true,
+    polygonOffsetFactor: -4,
+    polygonOffsetUnits: -4,
+  })
 }
 
 // Texture coordinates from position, so one repeat is one meter and neighbouring pieces line up.
@@ -107,13 +121,16 @@ const segments = (size) => Math.max(1, Math.round(size))
 
 // Gray-box builder bound to one parent group (the hub or a room). Every solid it makes also
 // gets a collision box. Coordinates are in the parent's space; the parent must be placed first.
-export function createBuilder({ parent, controls, interaction }) {
+// skin: true makes floors, ceilings and walls brain tissue. Their boxes stay as invisible colliders.
+export function createBuilder({ parent, controls, interaction, audio, skin = false }) {
   const m = materials()
   const geometries = []
   const colliders = []
   const updaters = []
   const unregisters = []
   const ownMaterials = []
+  const sounds = []
+  const surfaces = []
 
   // Adds a mesh or group to `to` (default: the parent), optionally as a collider.
   function add(mesh, { to = parent, collide = true } = {}) {
@@ -138,18 +155,48 @@ export function createBuilder({ parent, controls, interaction }) {
     return add(mesh, options)
   }
 
+  // Adds a tissue surface (see tissue.js) as a mesh and returns the surface, for growing things on.
+  function surface(options, material) {
+    const s = createSurface(options)
+    add(new THREE.Mesh(s.geometry(), material), { collide: false })
+    surfaces.push(s)
+    return s
+  }
+
+  // Returns the tissue surface when skinned, so vessels can grow on it.
   function floor(x0, z0, x1, z1, { y = 0, material = m.floor } = {}) {
-    return box([x0, y - 0.1, z0], [x1, y, z1], material, { collide: false })
+    if (!skin) return box([x0, y - 0.1, z0], [x1, y, z1], material, { collide: false })
+    return surface(
+      { origin: [x0, y, z1], uAxis: [1, 0, 0], vAxis: [0, 0, -1], normal: [0, 1, 0], width: x1 - x0, height: z1 - z0, profile: PROFILES.floor },
+      m.membrane,
+    )
   }
 
   function ceiling(x0, z0, x1, z1, { y, material = m.ceiling }) {
-    return box([x0, y, z0], [x1, y + 0.1, z1], material, { collide: false })
+    if (!skin) return box([x0, y, z0], [x1, y + 0.1, z1], material, { collide: false })
+    return surface(
+      { origin: [x0, y, z0], uAxis: [1, 0, 0], vAxis: [0, 0, 1], normal: [0, -1, 0], width: x1 - x0, height: z1 - z0, profile: PROFILES.ceiling },
+      m.tissueCeiling,
+    )
+  }
+
+  // Fleshy rim around a doorless opening, hiding the cut edge of the tissue. Wall-local: s runs
+  // along the wall, the rim sits on its centerline.
+  function rim(along, line, o0, o1, top, radius) {
+    const at = (s, y) => (along === 'x' ? new THREE.Vector3(s, y, line) : new THREE.Vector3(line, y, s))
+    const r = radius * 1.5
+    const curve = new THREE.CurvePath()
+    const path = [at(o0, -0.05), at(o0, top - r), at(o0 + r * 0.3, top - r * 0.3), at(o0 + r, top), at(o1 - r, top), at(o1 - r * 0.3, top - r * 0.3), at(o1, top - r), at(o1, -0.05)]
+    for (let i = 0; i < path.length - 1; i++) curve.add(new THREE.LineCurve3(path[i], path[i + 1]))
+    const geometry = lumpy(new THREE.TubeGeometry(curve, 60, radius, 7), radius * 0.45, 7)
+    add(new THREE.Mesh(geometry, m.tissue), { collide: false })
   }
 
   // Straight wall along x or z between two centerline points [x, z]. Ends are extended by half
   // the thickness so corners close. Openings: { center, width, height, door } where center is a
-  // coordinate along the wall; `door` adds a frame and leaf (see door()).
-  function wall(a, b, { height, thickness = WALL_THICKNESS, openings = [], material = m.wall }) {
+  // coordinate along the wall; `door` adds a frame and leaf (see door()). sides: which faces get
+  // tissue when skinned, 1 = +x/+z, -1 = -x/-z; leave out faces nobody sees.
+  function wall(a, b, { height, thickness = WALL_THICKNESS, openings = [], material = m.wall, sides = [1, -1] }) {
     const along = a[0] !== b[0] ? 'x' : 'z'
     const i = along === 'x' ? 0 : 1
     const line = along === 'x' ? a[1] : a[0]
@@ -157,10 +204,40 @@ export function createBuilder({ parent, controls, interaction }) {
     const end = Math.max(a[i], b[i]) + thickness / 2
     const t = thickness / 2
 
+    // Folds flatten toward openings, so door casings sit flush and cut edges stay thin.
+    const taper = (p) => {
+      const s = along === 'x' ? p.x : p.z
+      let d = Infinity
+      for (const o of openings) {
+        const ds = Math.max(o.center - o.width / 2 - s, s - o.center - o.width / 2, 0)
+        const dy = Math.max(p.y - o.height, 0)
+        d = Math.min(d, Math.hypot(ds, dy))
+      }
+      return THREE.MathUtils.smoothstep(d, 0.12, 0.45)
+    }
+
+    const created = []
     const piece = (s, e, y0, y1) => {
       if (e - s <= 0.001 || y1 - y0 <= 0.001) return
-      if (along === 'x') box([s, y0, line - t], [e, y1, line + t], material)
-      else box([line - t, y0, s], [line + t, y1, e], material)
+      const solid =
+        along === 'x' ? box([s, y0, line - t], [e, y1, line + t], material) : box([line - t, y0, s], [line + t, y1, e], material)
+      if (!skin) return
+      solid.visible = false
+      // Full-height pieces run on past the floor and ceiling, so ridges spill over the joints
+      // instead of meeting them in a straight crease.
+      const below = y0 === 0 ? SKIN_OVERLAP : 0
+      const above = y1 === height ? SKIN_OVERLAP : 0
+      for (const side of sides) {
+        const n = along === 'x' ? [0, 0, side] : [side, 0, 0]
+        const origin = along === 'x' ? [s, y0 - below, line + side * t] : [line + side * t, y0 - below, s]
+        const uAxis = along === 'x' ? [1, 0, 0] : [0, 0, 1]
+        created.push(
+          surface(
+            { origin, uAxis, vAxis: [0, 1, 0], normal: n, width: e - s, height: y1 - y0 + below + above, profile: PROFILES.wall, taper: openings.length ? taper : null },
+            m.tissue,
+          ),
+        )
+      }
     }
 
     let cursor = start
@@ -170,9 +247,18 @@ export function createBuilder({ parent, controls, interaction }) {
       piece(cursor, o0, 0, height)
       piece(o0, o1, o.height, height)
       if (o.door) door({ along, line, center: o.center, width: o.width, height: o.height, thickness, ...o.door })
+      else if (skin) rim(along, line, o0, o1, o.height, t * 1.3)
       cursor = o1
     }
     piece(cursor, end, 0, height)
+    return created
+  }
+
+  // Box3 in parent space as a collider, for shapes whose own bounds are too generous.
+  function collider(box3) {
+    const box = controls.addCollider(box3.clone().applyMatrix4(parent.matrixWorld))
+    if (box) colliders.push(box)
+    return box
   }
 
   // Box from two corners inside a local group (door parts). Corners can be in any order.
@@ -215,8 +301,8 @@ export function createBuilder({ parent, controls, interaction }) {
     const t = thickness / 2
     const w = width / 2
 
-    const paintMat = retroMaterial({ color: paint, map: m.wood.map })
-    const panelMat = retroMaterial({ color: new THREE.Color(paint).multiplyScalar(0.7), map: m.wood.map })
+    const paintMat = retroMaterial({ color: paint, map: m.maps.grain })
+    const panelMat = retroMaterial({ color: new THREE.Color(paint).multiplyScalar(0.7), map: m.maps.grain })
     ownMaterials.push(paintMat, panelMat)
 
     // Jambs and head inside the opening, casing around it on both faces.
@@ -273,7 +359,7 @@ export function createBuilder({ parent, controls, interaction }) {
       const plaqueMat = signMaterial(sign)
       ownMaterials.push(plaqueMat)
       const plaque = new THREE.Mesh(new THREE.PlaneGeometry(0.54, 0.16), plaqueMat)
-      plaque.position.set(0, y, front * (t + 0.013))
+      plaque.position.set(0, y, front * (t + 0.015))
       if (front < 0) plaque.rotation.y = Math.PI
       add(plaque, { to: group, collide: false })
     }
@@ -324,12 +410,26 @@ export function createBuilder({ parent, controls, interaction }) {
       return swingSide && local.distanceTo(hinge.position) < lw + config.player.radius + 0.05
     }
 
+    // Handle height, so the sound comes from where the hand is.
+    const soundAnchor = new THREE.Object3D()
+    soundAnchor.position.set(0, 1, 0)
+    group.add(soundAnchor)
+    let sound = null
+    audio?.onReady(() => {
+      if (!group.parent) return
+      sound = audio.door(soundAnchor)
+      sounds.push(sound)
+    })
+
     const entry = { mesh: leaf, label: 'Open', onInteract: toggle }
     function toggle() {
       if (blocked()) return
       target = target ? 0 : 1
       entry.label = target ? 'Close' : 'Open'
       setCollider()
+      // Reversing mid-swing only travels the remaining part.
+      const remaining = target ? 1 - progress : progress
+      sound?.play({ duration: DOOR_SWING_TIME * remaining, latch: progress === 0, shut: target === 0 })
     }
     if (interaction) unregisters.push(interaction.register(entry))
 
@@ -344,8 +444,8 @@ export function createBuilder({ parent, controls, interaction }) {
   }
 
   // Bare bulb on a cord hanging from the ceiling, with flicker. Options override config.lights.bulb
-  // and (under `flicker`) config.lights.flicker.
-  function bulb([x, y, z], { ceilingY, flicker = {}, ...options } = {}) {
+  // and (under `flicker`) config.lights.flicker. shy: stutters only while it's off screen.
+  function bulb([x, y, z], { ceilingY, flicker = {}, shy = false, ...options } = {}) {
     const o = { ...config.lights.bulb, ...options }
     // Thicker than real so it doesn't drop below a pixel at the low internal resolution.
     if (ceilingY > y) box([x - 0.02, y + 0.04, z - 0.02], [x + 0.02, ceilingY, z + 0.02], m.cord, { collide: false })
@@ -358,8 +458,18 @@ export function createBuilder({ parent, controls, interaction }) {
     light.position.set(x, y - 0.05, z)
     parent.add(light)
 
-    const flick = flickerLight(light, { bulb: glass, ...flicker })
+    const where = new THREE.Vector3()
+    const seen = shy ? () => inView(light.getWorldPosition(where)) : null
+    const flick = flickerLight(light, { bulb: glass, seen, unseen: { dropouts: 1.4, depth: 0.95 }, ...flicker })
     updaters.push(flick.update)
+
+    let hum = null
+    audio?.onReady(() => {
+      if (!light.parent) return
+      hum = audio.hum(light)
+      sounds.push(hum)
+    })
+    updaters.push(() => hum?.setLevel(flick.level))
     return light
   }
 
@@ -369,6 +479,7 @@ export function createBuilder({ parent, controls, interaction }) {
 
   function dispose() {
     for (const unregister of unregisters) unregister()
+    for (const sound of sounds) sound.dispose()
     for (const box of colliders) controls.removeCollider(box)
     for (const geometry of geometries) geometry.dispose()
     for (const material of ownMaterials) material.dispose()
@@ -378,5 +489,21 @@ export function createBuilder({ parent, controls, interaction }) {
     parent.removeFromParent()
   }
 
-  return { m, add, box, floor, ceiling, wall, door, bulb, update, dispose }
+  return {
+    m,
+    add,
+    box,
+    floor,
+    ceiling,
+    wall,
+    door,
+    bulb,
+    collider,
+    // Every tissue surface made so far.
+    surfaces,
+    // Runs fn(dt) each frame with the rest of this builder's animation.
+    tick: (fn) => updaters.push(fn),
+    update,
+    dispose,
+  }
 }

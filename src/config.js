@@ -22,13 +22,27 @@ export const config = {
     affine: false,
   },
 
-  fog: {
-    color: 0x1a1c1a,
-    density: 0.15,
+  // Fog and ambient mood. Pick one by name; in dev, F5 cycles them live.
+  atmosphere: {
+    preset: 'ash',
+    presets: {
+      // Neutral gray murk.
+      ash: { fog: 0x1a1c1a, density: 0.15, ambient: 0xffffff, ambientIntensity: 0.12 },
+      // Damp, faintly ill green.
+      sickly: { fog: 0x1a2117, density: 0.17, ambient: 0xc4dca0, ambientIntensity: 0.13 },
+      // Warm brown haze, like old rust under a dying lamp.
+      rust: { fog: 0x231914, density: 0.13, ambient: 0xffc49a, ambientIntensity: 0.11 },
+      // Deep, close maroon: being inside something alive.
+      flesh: { fog: 0x1f1416, density: 0.16, ambient: 0xffb4b0, ambientIntensity: 0.12 },
+    },
+  },
+
+  brain: {
+    // Heartbeats per second; tissue and vessels swell on each.
+    beatRate: 0.9,
   },
 
   lights: {
-    ambient: 0.12,
     // Bare bulbs. Rooms can override any of these per bulb.
     bulb: {
       color: 0xffd9a0,
@@ -75,6 +89,56 @@ export const config = {
     amount: 0.03,
     // Meters walked per step.
     stepLength: 0.75,
+  },
+
+  audio: {
+    // Master volume, 0..1.
+    volume: 0.8,
+    // Master multiplier while a tool is open, and how long the fade takes (seconds).
+    duck: 0.1,
+    duckTime: 0.6,
+    drone: {
+      volume: 0.35,
+      // Base pitch, Hz.
+      pitch: 55,
+      // Lowpass cutoff, Hz. Higher is brighter and more present.
+      cutoff: 160,
+      // Fade in after the first click, seconds.
+      fadeIn: 4,
+    },
+    // Radio static near interactables: full at `near` meters, silent past `far`.
+    static: {
+      volume: 0.06,
+      near: 0.8,
+      far: 5,
+    },
+    footsteps: {
+      volume: 0.35,
+    },
+    // Bulb hum, positional: full volume within refDistance, silent past range (meters).
+    hum: {
+      volume: 0.08,
+      // Mains frequency, Hz.
+      pitch: 50,
+      refDistance: 0.6,
+      range: 5,
+    },
+    // Faint double thump, in time with the tissue's swell.
+    heartbeat: {
+      volume: 0.12,
+    },
+    // A far-off door or knock somewhere in the brain, every minGap..maxGap seconds.
+    distant: {
+      volume: 0.35,
+      minGap: 70,
+      maxGap: 200,
+    },
+    // Door creak, latch and thud, positional.
+    door: {
+      volume: 0.6,
+      refDistance: 1,
+      range: 12,
+    },
   },
 
   flashlight: {

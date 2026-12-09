@@ -66,6 +66,7 @@ Workflow: work on `development`. When a phase is done and checked in the browser
 - [x] 5.4 Build `hub.js` with gray-box geometry and placeholder textures.
 - [x] 5.5 Room module contract: `createRoom({ scene, registerInteractable, project }) → { update(dt), dispose() }`. Rooms are placed from `projects.json` `room` field.
   Built as `createRoom({ root, build, project, registerInteractable, open }) → { update(dt), dispose() }` in `src/world/rooms/<id>.js`, looked up by project id. Rooms fill the hub's door slots in `projects.json` order.
+  Later replaced by the open cavern (Phase 8): rooms became places, see "adding a place" below.
 - [x] 5.6 Build `rooms/sprig.js`: small dark room, one bare bulb, a pedestal/table with a pot (placeholder plant).
 - [x] 5.7 The plant (or a terminal next to it) is the interactable that opens Sprig.
 - [x] 5.8 Flickering practical lights: a reusable `flickerLight()` with irregular noise, not a sine.
@@ -73,30 +74,32 @@ Workflow: work on `development`. When a phase is done and checked in the browser
 - [ ] 5.10 Check: walk from spawn through the corridor into the Sprig room and open Sprig.
 
 ## Phase 6: Audio (`src/core/audio.js`)
-- [ ] 6.1 Create the `AudioContext` / `AudioListener` on the first click (same click as pointer lock).
-- [ ] 6.2 Ambient drone loop (CC0 file in `public/audio/`, or synthesized with oscillators + filtered noise).
-- [ ] 6.3 Radio static that gets louder near interactables (distance → gain).
-- [ ] 6.4 Footsteps tied to walking speed and head bob.
-- [ ] 6.5 Positional hum from the bulbs (`PositionalAudio`).
-- [ ] 6.6 Master volume in config; duck everything when the overlay is open.
+- [x] 6.1 Create the `AudioContext` / `AudioListener` on the first click (same click as pointer lock).
+- [x] 6.2 Ambient drone loop (CC0 file in `public/audio/`, or synthesized with oscillators + filtered noise).
+- [x] 6.3 Radio static that gets louder near interactables (distance → gain).
+- [x] 6.4 Footsteps tied to walking speed and head bob.
+- [x] 6.5 Positional hum from the bulbs (`PositionalAudio`).
+- [x] 6.6 Master volume in config; duck everything when the overlay is open.
 - [ ] 6.7 Check: sound starts on click, nothing plays before, no clicks/pops on loop.
 
 ## Phase 7: Live Sprig data (`src/data/sprigData.js`)
-- [ ] 7.1 Generic safe reader: `readPersisted(key, expectedVersion)` → `state` or `null` (try/catch, shape checks, never writes).
-- [ ] 7.2 Copy Sprig's date logic exactly: `toDateKey`, `startOfWeek` (Monday), `getPeriodKey` (from `../sprig/src/utils/dates.js` and `../sprig/src/store/useHabitStore.js`). Add a comment pointing at the originals.
-- [ ] 7.3 Compute: today's daily completion (sum of min(count, target) / sum of targets), this week's weekly completion, and a short history (last 7 days) for streak feel. Skip archived habits if Sprig has that flag.
-- [ ] 7.4 Map to a `plantHealth` value 0..1 with smoothing; no data → neutral 0.5.
-- [ ] 7.5 Plant visuals: height/leaf count/leaf color from health; a few drooping or browned leaves for missed habits. Gentle, never dead.
-- [ ] 7.6 Refresh on load, on `overlay:closed`, and on the `storage` event.
+- [x] 7.1 Generic safe reader: `readPersisted(key, expectedVersion)` → `state` or `null` (try/catch, shape checks, never writes).
+- [x] 7.2 Copy Sprig's date logic exactly: `toDateKey`, `startOfWeek` (Monday), `getPeriodKey` (from `../sprig/src/utils/dates.js` and `../sprig/src/store/useHabitStore.js`). Add a comment pointing at the originals.
+- [x] 7.3 Compute: today's daily completion (sum of min(count, target) / sum of targets), this week's weekly completion, and a short history (last 7 days) for streak feel. Skip archived habits if Sprig has that flag.
+- [x] 7.4 Map to a `plantHealth` value 0..1 with smoothing; no data → neutral 0.5.
+- [x] 7.5 Plant visuals: height/leaf count/leaf color from health; a few drooping or browned leaves for missed habits. Gentle, never dead.
+- [x] 7.6 Refresh on load, on `overlay:closed`, and on the `storage` event.
 - [ ] 7.7 Check: log a habit in Sprig (through the overlay), close it, plant changes. Empty/garbled localStorage doesn't crash.
 
 ## Phase 8: Atmosphere and art pass
 - [ ] 8.1 Prototype 2–3 fog/palette presets (e.g. gray fog, sickly green, rust dusk) in `config.js`; pick by eye.
-- [ ] 8.2 Real low-res textures (64–128 px): concrete, tile, rust metal, flesh-ish wall, wood. CC0 sources or hand-made.
-- [ ] 8.3 "Brain" details: wire/nerve cables along ceilings, fleshy wall patches, institutional props (lockers, gurney, radiator). Low poly `.glb` from Kenney/Quaternius or Blender.
-- [ ] 8.4 Retro font for prompts and UI (self-hosted in `public/`).
-- [ ] 8.5 Loading screen while assets load (`LoadingManager`), matching the mood.
-- [ ] 8.6 Small unsettling-but-calm touches: a light that flickers when you look away, a distant door sound. No jump scares.
+- [x] 8.2 Real low-res textures (64–128 px): concrete, tile, rust metal, flesh-ish wall, wood. CC0 sources or hand-made.
+  Hand-made in code (`src/world/materials.js`), 64 px, plus brain tissue, membrane and vessel.
+- [x] 8.3 "Brain" details: wire/nerve cables along ceilings, fleshy wall patches, institutional props (lockers, gurney, radiator). Low poly `.glb` from Kenney/Quaternius or Blender.
+  Went further: every surface is folded cortex (`tissue.js`), with vessels, nerves into a brainstem, neurons, strands, fluid and a heartbeat (`anatomy.js`, `hubDressing.js`). Props built in code (`props.js`): a radiator and a locker, half swallowed.
+- [x] 8.4 Retro font for prompts and UI (self-hosted in `public/`).
+- [x] 8.5 Loading screen while assets load (`LoadingManager`), matching the mood.
+- [x] 8.6 Small unsettling-but-calm touches: a light that flickers when you look away, a distant door sound. No jump scares.
 - [ ] 8.7 Check: walk the whole space with sound on; it feels quiet and a bit off, not scary.
 
 ## Phase 9: Polish and robustness
@@ -119,10 +122,10 @@ Workflow: work on `development`. When a phase is done and checked in the browser
 
 ---
 
-## After v1: adding a room (repeat per tool)
+## After v1: adding a place (repeat per tool)
 - [ ] Add an entry to `src/projects.json`.
-- [ ] Create `src/world/rooms/<id>.js` using the room contract (5.5).
-- [ ] Add a corridor/door from the hub.
+- [ ] Create `src/world/places/<id>.js` exporting `createPlace({ root, build, site, ground, ceiling, project, registerInteractable, open }) → { update(dt), dispose() }`. Optionally `export const site = '<name>'` to pick a spot from `SITES` in `src/world/cavern.js` (alcove, island, hollow, niche); add a site or a lobe there if none fits.
+- [ ] A place is whatever suits the tool (an object in a hollow, a table in the open). Walls or a door only if the place builds them (`build.wall`, `build.door`).
 - [ ] Add a data reader in `src/data/` if the tool has same-origin data (read only, defensive).
 - [ ] Give the room one distinct idea, same shared rules (fog, palette, sound).
 

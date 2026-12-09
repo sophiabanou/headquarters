@@ -6,6 +6,19 @@ const uniforms = {
   uWobble: { value: config.retro.wobble ? 1 : 0 },
   uSnapGrid: { value: new THREE.Vector2(160, 120) },
   uAffine: { value: config.retro.affine ? 1 : 0 },
+  uTime: { value: 0 },
+  uBeatRate: { value: config.brain.beatRate },
+}
+
+// Seconds; drives the heartbeat pulse.
+export function setTime(seconds) {
+  uniforms.uTime.value = seconds
+}
+
+// Heartbeat envelope, 0..1: a strong beat, then a softer one. `phase` in beats.
+export function beat(phase) {
+  const p = phase - Math.floor(phase)
+  return Math.exp(-((p - 0.05) ** 2) / 0.003) + 0.55 * Math.exp(-((p - 0.22) ** 2) / 0.004)
 }
 
 export function setWobble(on) {
@@ -21,11 +34,12 @@ export function setSnapResolution(width, height) {
   uniforms.uSnapGrid.value.set(width / config.retro.snapPixels / 2, height / config.retro.snapPixels / 2)
 }
 
-export function retroMaterial(params) {
+// `pulse`: meters the surface swells along its normals on each heartbeat; 0 for still things.
+export function retroMaterial({ pulse = 0, ...params } = {}) {
   const material = new THREE.MeshLambertMaterial(params)
 
   material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, uniforms)
+    Object.assign(shader.uniforms, uniforms, { uPulse: { value: pulse } })
     shader.vertexShader = shader.vertexShader
       .replace(
         '#include <common>',
@@ -33,7 +47,23 @@ export function retroMaterial(params) {
         uniform float uWobble;
         uniform vec2 uSnapGrid;
         uniform float uAffine;
-        varying float vAffineW;`,
+        uniform float uTime;
+        uniform float uBeatRate;
+        uniform float uPulse;
+        varying float vAffineW;
+        float beat(float phase) {
+          float p = fract(phase);
+          return exp(-pow(p - 0.05, 2.0) / 0.003) + 0.55 * exp(-pow(p - 0.22, 2.0) / 0.004);
+        }`,
+      )
+      .replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+        // The beat travels through the tissue as a slow wave.
+        if (uPulse > 0.0) {
+          vec3 wp = (modelMatrix * vec4(transformed, 1.0)).xyz;
+          transformed += objectNormal * uPulse * beat(uTime * uBeatRate - dot(wp, vec3(0.04, 0.02, -0.06)));
+        }`,
       )
       .replace(
         '#include <project_vertex>',
@@ -64,7 +94,7 @@ export function retroMaterial(params) {
       )
   }
   // Keeps patched and plain Lambert programs from sharing a cache entry.
-  material.customProgramCacheKey = () => 'retro'
+  material.customProgramCacheKey = () => (pulse > 0 ? 'retro-pulse' : 'retro')
 
   return material
 }

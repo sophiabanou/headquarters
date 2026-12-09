@@ -2,7 +2,7 @@
 import { config } from '../config.js'
 import { setWobble, setAffine } from './retroMaterial.js'
 
-export function initDebug(renderer) {
+export function initDebug(renderer, { atmosphere }) {
   let effectsOn = true
   const fps = createFpsCounter()
 
@@ -22,6 +22,9 @@ export function initDebug(renderer) {
       e.preventDefault()
       config.headBob.on = !config.headBob.on
       console.log(`[debug] head bob ${config.headBob.on ? 'on' : 'off'}`)
+    } else if (e.key === 'F5') {
+      e.preventDefault()
+      console.log(`[debug] atmosphere: ${atmosphere.cycle()}`)
     } else if (e.key === 'F2') {
       e.preventDefault()
       fps.toggle()

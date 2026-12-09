@@ -3,24 +3,31 @@ import { createRenderer } from './core/renderer.js'
 import { createControls } from './core/controls.js'
 import { createFlashlight } from './core/flashlight.js'
 import { createInteraction } from './core/interact.js'
+import { createAudio } from './core/audio.js'
+import { setTime } from './core/retroMaterial.js'
+import { updateView } from './core/view.js'
 import { createStartScreen } from './ui/startScreen.js'
 import { createPrompt } from './ui/prompt.js'
 import { createOverlay } from './ui/overlay.js'
+import { finishLoading } from './ui/loadingScreen.js'
 import { getProject } from './projects.js'
 import { createHub, spawn } from './world/hub.js'
+import { createAtmosphere } from './world/atmosphere.js'
+import './ui/fonts.css'
 import { config } from './config.js'
 
 const renderer = createRenderer()
 
 const scene = new THREE.Scene()
-scene.background = new THREE.Color(config.fog.color)
-scene.fog = new THREE.FogExp2(config.fog.color, config.fog.density)
-scene.add(new THREE.AmbientLight(0xffffff, config.lights.ambient))
+const atmosphere = createAtmosphere(scene)
 
 const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 100)
 
 const controls = createControls(camera, renderer.domElement)
 controls.teleport(spawn.position, spawn.yaw)
+
+const audio = createAudio(camera)
+controls.onStep((strength) => audio.footstep(strength))
 
 const flashlight = createFlashlight(scene, camera)
 window.addEventListener('keydown', (e) => {
@@ -29,9 +36,13 @@ window.addEventListener('keydown', (e) => {
 
 const overlay = createOverlay()
 const interaction = createInteraction(camera, controls)
-const hub = createHub({ scene, controls, interaction, overlay })
+const hub = createHub({ scene, controls, interaction, overlay, audio })
 
-const startScreen = createStartScreen(() => controls.lock())
+// Same click unlocks audio and pointer lock.
+const startScreen = createStartScreen(() => {
+  audio.start()
+  controls.lock()
+})
 const prompt = createPrompt()
 controls.onLock(() => {
   startScreen.hide()
@@ -42,7 +53,11 @@ controls.onUnlock(() => {
   // Opening a tool drops the lock; the overlay replaces the pause screen.
   if (!overlay.isOpen) startScreen.show({ paused: true })
 })
-overlay.onClose(() => startScreen.show({ paused: true }))
+overlay.onOpen(() => audio.setDucked(true))
+overlay.onClose(() => {
+  audio.setDucked(false)
+  startScreen.show({ paused: true })
+})
 
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight
@@ -50,9 +65,9 @@ window.addEventListener('resize', () => {
 })
 
 if (import.meta.env.DEV) {
-  import('./core/debug.js').then(({ initDebug }) => initDebug(renderer))
+  import('./core/debug.js').then(({ initDebug }) => initDebug(renderer, { atmosphere }))
   // Console handle for trying deep links, e.g. hq.overlay.open(hq.getProject('sprig'), { hash: '#/habits' })
-  window.hq = { overlay, getProject }
+  Object.assign((window.hq ??= {}), { overlay, getProject, controls, camera, scene })
 }
 
 let last = performance.now()
@@ -62,10 +77,15 @@ renderer.setAnimationLoop((t) => {
   last = t
   // World is paused behind an open tool.
   if (overlay.isOpen) return
+  setTime(t / 1000)
   controls.update(dt)
   interaction.update()
+  updateView(camera)
   prompt.setLabel(interaction.target?.label ?? null)
   flashlight.update(dt, t / 1000)
+  audio.update(interaction.nearestDistance(camera.position), t / 1000)
   hub.update(dt)
   renderer.render(scene, camera)
 })
+
+finishLoading()

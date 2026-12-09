@@ -14,6 +14,8 @@ const MOVE_KEYS = {
   ArrowRight: [1, 0],
 }
 const RUN_KEYS = ['ShiftLeft', 'ShiftRight']
+// Below this (m/s) the player is easing to a stop, not stepping.
+const MIN_STEP_SPEED = 0.3
 
 const forward = new THREE.Vector3()
 const right = new THREE.Vector3()
@@ -33,6 +35,10 @@ export function createControls(camera, domElement) {
   const colliders = []
   const pressed = new Set()
   let bobPhase = 0
+  // Floor height under (x, z), and signed distance to the walkable area's edge (positive inside).
+  let ground = () => 0
+  const boundaries = []
+  const stepListeners = []
 
   window.addEventListener('keydown', (e) => {
     if (look.isLocked && (e.code in MOVE_KEYS || RUN_KEYS.includes(e.code))) pressed.add(e.code)
@@ -41,13 +47,36 @@ export function createControls(camera, domElement) {
   window.addEventListener('blur', () => pressed.clear())
   look.addEventListener('unlock', () => pressed.clear())
 
-  // Accepts a Box3 or an object to box. Floors and overhead things are skipped (returns null).
-  // Returns the stored box, for removeCollider.
+  // Accepts a Box3 or an object to box. Returns the stored box, for removeCollider. Height is
+  // checked against the feet each move, so low and overhead things don't block.
   function addCollider(objectOrBox) {
     const box = objectOrBox.isBox3 ? objectOrBox.clone() : new THREE.Box3().setFromObject(objectOrBox)
-    if (box.max.y <= p.stepHeight || box.min.y >= p.height) return null
+    if (box.isEmpty()) return null
     colliders.push(box)
     return box
+  }
+
+  // Keeps the player where distance(x, z) >= radius, sliding along the edge.
+  function addBoundary(distance) {
+    boundaries.push(distance)
+  }
+
+  function pushInside() {
+    const r = p.radius
+    const e = 0.04
+    for (const distance of boundaries) {
+      // Twice, for corners where pushing out of one side lands against another.
+      for (let i = 0; i < 2; i++) {
+        const d = distance(position.x, position.z)
+        if (d >= r) break
+        const gx = distance(position.x + e, position.z) - distance(position.x - e, position.z)
+        const gz = distance(position.x, position.z + e) - distance(position.x, position.z - e)
+        const len = Math.hypot(gx, gz)
+        if (len < 1e-6) break
+        position.x += (gx / len) * (r - d)
+        position.z += (gz / len) * (r - d)
+      }
+    }
   }
 
   function removeCollider(box) {
@@ -69,6 +98,7 @@ export function createControls(camera, domElement) {
     position[axis] += delta
     const r = p.radius
     for (const b of colliders) {
+      if (b.max.y <= position.y + p.stepHeight || b.min.y >= position.y + p.height) continue
       if (
         position.x + r <= b.min.x ||
         position.x - r >= b.max.x ||
@@ -112,16 +142,24 @@ export function createControls(camera, domElement) {
 
     moveAxis('x', velocity.x * dt)
     moveAxis('z', velocity.z * dt)
+    pushInside()
+    // Ease onto the floor so slopes and bumps don't jolt the view.
+    position.y += (ground(position.x, position.z) - position.y) * (1 - Math.exp(-12 * dt))
 
     // Phase follows distance walked, so bob rate matches speed and eases out on stop.
     const speed = Math.hypot(velocity.x, velocity.z)
-    bobPhase = (bobPhase + (speed * dt * Math.PI) / config.headBob.stepLength) % (Math.PI * 2)
+    const nextPhase = bobPhase + (speed * dt * Math.PI) / config.headBob.stepLength
+    // A footfall at each bob low point (phase π/2 + kπ).
+    if (Math.floor(nextPhase / Math.PI + 0.5) !== Math.floor(bobPhase / Math.PI + 0.5) && speed > MIN_STEP_SPEED) {
+      for (const fn of stepListeners) fn(speed / p.walkSpeed)
+    }
+    bobPhase = nextPhase % (Math.PI * 2)
     const weight = config.headBob.on ? Math.min(speed / p.walkSpeed, 1.5) : 0
     const bobY = -Math.abs(Math.sin(bobPhase)) * config.headBob.amount * weight
     const bobX = Math.sin(bobPhase) * config.headBob.amount * 0.5 * weight
 
     camera.position.copy(position).addScaledVector(right, bobX)
-    camera.position.y = p.eyeHeight + bobY
+    camera.position.y = position.y + p.eyeHeight + bobY
   }
 
   function lock() {
@@ -135,11 +173,19 @@ export function createControls(camera, domElement) {
     addCollider,
     removeCollider,
     teleport,
+    addBoundary,
+    // fn(x, z) → floor height there.
+    setGround: (fn) => {
+      ground = fn
+      position.y = fn(position.x, position.z)
+    },
     position,
     get isLocked() {
       return look.isLocked
     },
     onLock: (fn) => look.addEventListener('lock', fn),
     onUnlock: (fn) => look.addEventListener('unlock', fn),
+    // fn(strength) on each footfall; strength is speed relative to walking (1 = walk).
+    onStep: (fn) => stepListeners.push(fn),
   }
 }

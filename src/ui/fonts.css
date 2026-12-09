@@ -1,0 +1,10 @@
+/* VT323, SIL Open Font License (public/fonts/OFL.txt). */
+@font-face {
+  font-family: 'VT323';
+  src: url('/fonts/VT323-Regular.ttf') format('truetype');
+  font-display: block;
+}
+
+:root {
+  --retro-font: 'VT323', 'Courier New', monospace;
+}
