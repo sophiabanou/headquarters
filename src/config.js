@@ -26,4 +26,47 @@ export const config = {
     color: 0x1a1c1a,
     density: 0.15,
   },
+
+  player: {
+    eyeHeight: 1.6,
+    // Collision circle radius, meters.
+    radius: 0.3,
+    // Colliders entirely below stepHeight or above height are ignored.
+    height: 1.8,
+    stepHeight: 0.2,
+    // Meters per second.
+    walkSpeed: 1.4,
+    runSpeed: 2.6,
+    // How fast speed eases toward the target. Lower feels heavier.
+    acceleration: 8,
+    lookSensitivity: 1,
+    // Max look up/down from the horizon, degrees.
+    pitchLimit: 80,
+  },
+
+  headBob: {
+    on: true,
+    // Vertical bob in meters at walk speed. Side sway is a fraction of this.
+    amount: 0.03,
+    // Meters walked per step.
+    stepLength: 0.75,
+  },
+
+  flashlight: {
+    on: true,
+    color: 0xfff1d6,
+    intensity: 10,
+    distance: 14,
+    decay: 2,
+    // Cone half-angle, degrees.
+    angle: 24,
+    // Soft edge, 0 (hard) .. 1 (very soft).
+    penumbra: 0.7,
+    // How fast the beam catches up with the view. Lower lags more.
+    follow: 12,
+    // Slow idle drift of the beam.
+    sway: 0.012,
+    // Held slightly right of and below the eyes, camera space.
+    offset: [0.18, -0.22, 0],
+  },
 }

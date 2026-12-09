@@ -2,6 +2,9 @@ import * as THREE from 'three'
 import { createRenderer } from './core/renderer.js'
 import { retroMaterial } from './core/retroMaterial.js'
 import { retroTexture } from './core/textures.js'
+import { createControls } from './core/controls.js'
+import { createFlashlight } from './core/flashlight.js'
+import { createStartScreen } from './ui/startScreen.js'
 import { config } from './config.js'
 
 // Placeholder scene: confirms Vite + Three.js build and deploy work.
@@ -40,6 +43,22 @@ const box = new THREE.Mesh(
 box.position.y = 0.5
 scene.add(box)
 
+const controls = createControls(camera, renderer.domElement)
+controls.addCollider(box)
+// Invisible walls at the floor's edge.
+for (const [x0, z0, x1, z1] of [[-21, -21, 21, -20], [-21, 20, 21, 21], [-21, -20, -20, 20], [20, -20, 21, 20]]) {
+  controls.addCollider(new THREE.Box3(new THREE.Vector3(x0, 0, z0), new THREE.Vector3(x1, 3, z1)))
+}
+
+const flashlight = createFlashlight(scene, camera)
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'KeyF' && !e.repeat && controls.isLocked) flashlight.toggle()
+})
+
+const startScreen = createStartScreen(() => controls.lock())
+controls.onLock(() => startScreen.hide())
+controls.onUnlock(() => startScreen.show({ paused: true }))
+
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight
   camera.updateProjectionMatrix()
@@ -49,8 +68,13 @@ if (import.meta.env.DEV) {
   import('./core/debug.js').then(({ initDebug }) => initDebug(renderer))
 }
 
+let last = performance.now()
 renderer.setAnimationLoop((t) => {
-  box.rotation.y = t * 0.0003
+  // Clamped so a long stall (tab switch) doesn't teleport the player.
+  const dt = Math.min((t - last) / 1000, 0.1)
+  last = t
+  controls.update(dt)
+  flashlight.update(dt, t / 1000)
   bulb.intensity = 4 + Math.sin(t * 0.02) * Math.sin(t * 0.007) * 0.6
   renderer.render(scene, camera)
 })

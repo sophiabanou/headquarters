@@ -18,6 +18,10 @@ export function initDebug(renderer) {
       e.preventDefault()
       renderer.setDither(!renderer.ditherOn)
       console.log(`[debug] dither ${renderer.ditherOn ? 'on' : 'off'}`)
+    } else if (e.key === 'F4') {
+      e.preventDefault()
+      config.headBob.on = !config.headBob.on
+      console.log(`[debug] head bob ${config.headBob.on ? 'on' : 'off'}`)
     } else if (e.key === 'F2') {
       e.preventDefault()
       fps.toggle()

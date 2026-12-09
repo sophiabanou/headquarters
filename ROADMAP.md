@@ -30,13 +30,13 @@ Workflow: work on `development`. When a phase is done and checked in the browser
 - [x] 1.11 Check: placeholder scene looks PS1-ish, steady 60fps.
 
 ## Phase 2: First person controls (`src/core/controls.js`)
-- [ ] 2.1 Start screen: dark overlay with "click to enter" in a retro font. Click → pointer lock.
-- [ ] 2.2 `PointerLockControls` for mouse look; clamp vertical look.
-- [ ] 2.3 WASD movement with slow walk speed, Shift for faster, frame-rate independent (delta time).
-- [ ] 2.4 Subtle head bob while walking (toggleable).
-- [ ] 2.5 Collision: list of axis-aligned boxes from world geometry; move the player capsule/circle per axis and slide along walls.
-- [ ] 2.6 Flashlight: `SpotLight` attached to the camera, soft edge, slight lag/sway toward look direction. Toggle with F.
-- [ ] 2.7 Pointer lock lost (Esc) → show pause/start screen again; click resumes.
+- [x] 2.1 Start screen: dark overlay with "click to enter" in a retro font. Click → pointer lock.
+- [x] 2.2 `PointerLockControls` for mouse look; clamp vertical look.
+- [x] 2.3 WASD movement with slow walk speed, Shift for faster, frame-rate independent (delta time).
+- [x] 2.4 Subtle head bob while walking (toggleable).
+- [x] 2.5 Collision: list of axis-aligned boxes from world geometry; move the player capsule/circle per axis and slide along walls.
+- [x] 2.6 Flashlight: `SpotLight` attached to the camera, soft edge, slight lag/sway toward look direction. Toggle with F.
+- [x] 2.7 Pointer lock lost (Esc) → show pause/start screen again; click resumes.
 - [ ] 2.8 Check: can walk around the placeholder floor, can't walk through the cube.
 
 ## Phase 3: Interaction (`src/core/interact.js`, `src/ui/prompt.js`)
