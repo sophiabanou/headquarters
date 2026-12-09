@@ -6,15 +6,15 @@ Workflow: work on `development`. When a phase is done and checked in the browser
 ---
 
 ## Phase 0: Foundation
-- [ ] 0.1 Decide hosting: `/headquarters/` (current) or root `sophiabanou.github.io`. Recommended: stay at `/headquarters/` for now; moving later is just a repo rename plus `base: '/'`.
-- [ ] 0.2 First commit (scaffold + HANDOFF + ROADMAP).
-- [ ] 0.3 Create the GitHub repo `sophiabanou/headquarters`, push `main`.
-- [ ] 0.3b Create the `development` branch from `main` and push it. Optional: protect `main` so it only changes through PRs.
-- [ ] 0.4 Repo settings → Pages → Source: "GitHub Actions". Re-run the workflow.
-- [ ] 0.5 Open `https://sophiabanou.github.io/headquarters/` and confirm the placeholder scene loads.
-- [ ] 0.6 Local dev with Sprig: add a `server.proxy` in `vite.config.js` sending `/sprig/` to Sprig's dev server (run Sprig on a fixed port, e.g. `5174`). Confirms same-origin localStorage and iframe in dev.
-- [ ] 0.7 Add a short `README.md` (what it is, `npm run dev`, how to run Sprig alongside).
-- [ ] 0.8 Optional: `chunkSizeWarningLimit` in Vite config to silence the Three.js bundle warning.
+- [x] 0.1 Decide hosting: `/headquarters/` (current) or root `sophiabanou.github.io`. Recommended: stay at `/headquarters/` for now; moving later is just a repo rename plus `base: '/'`.
+- [x] 0.2 First commit (scaffold + HANDOFF + ROADMAP).
+- [x] 0.3 Create the GitHub repo `sophiabanou/headquarters`, push `main`.
+- [x] 0.3b Create the `development` branch from `main` and push it. Optional: protect `main` so it only changes through PRs.
+- [x] 0.4 Repo settings → Pages → Source: "GitHub Actions". Re-run the workflow.
+- [x] 0.5 Open `https://sophiabanou.github.io/headquarters/` and confirm the placeholder scene loads.
+- [x] 0.6 Local dev with Sprig: add a `server.proxy` in `vite.config.js` sending `/sprig/` to Sprig's dev server (run Sprig on a fixed port, e.g. `5174`). Confirms same-origin localStorage and iframe in dev.
+- [x] 0.7 Add a short `README.md` (what it is, `npm run dev`, how to run Sprig alongside).
+- [x] 0.8 Optional: `chunkSizeWarningLimit` in Vite config to silence the Three.js bundle warning.
 
 ## Phase 1: Retro render pipeline (`src/core/renderer.js`, `src/shaders/`)
 - [ ] 1.1 Render the scene into a low-res `WebGLRenderTarget` (height 240, width from aspect ratio), `NearestFilter`, no antialias.
