@@ -7,6 +7,8 @@ import { createFlashlight } from './core/flashlight.js'
 import { createInteraction } from './core/interact.js'
 import { createStartScreen } from './ui/startScreen.js'
 import { createPrompt } from './ui/prompt.js'
+import { createOverlay } from './ui/overlay.js'
+import { getProject } from './projects.js'
 import { config } from './config.js'
 
 // Placeholder scene: confirms Vite + Three.js build and deploy work.
@@ -57,9 +59,11 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyF' && !e.repeat && controls.isLocked) flashlight.toggle()
 })
 
+const overlay = createOverlay()
 const interaction = createInteraction(camera, controls)
-// Placeholder until the Sprig room (Phase 5) and overlay (Phase 4).
-interaction.register({ mesh: box, label: 'Sprig', onInteract: () => console.log('[interact] Sprig') })
+// Placeholder until the Sprig room (Phase 5).
+const sprig = getProject('sprig')
+interaction.register({ mesh: box, label: sprig.name, onInteract: () => overlay.open(sprig) })
 
 const startScreen = createStartScreen(() => controls.lock())
 const prompt = createPrompt()
@@ -68,9 +72,11 @@ controls.onLock(() => {
   prompt.setVisible(true)
 })
 controls.onUnlock(() => {
-  startScreen.show({ paused: true })
   prompt.setVisible(false)
+  // Opening a tool drops the lock; the overlay replaces the pause screen.
+  if (!overlay.isOpen) startScreen.show({ paused: true })
 })
+overlay.onClose(() => startScreen.show({ paused: true }))
 
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight
@@ -79,6 +85,8 @@ window.addEventListener('resize', () => {
 
 if (import.meta.env.DEV) {
   import('./core/debug.js').then(({ initDebug }) => initDebug(renderer))
+  // Console handle for trying deep links, e.g. hq.overlay.open(hq.getProject('sprig'), { hash: '#/habits' })
+  window.hq = { overlay, getProject }
 }
 
 let last = performance.now()
@@ -86,6 +94,8 @@ renderer.setAnimationLoop((t) => {
   // Clamped so a long stall (tab switch) doesn't teleport the player.
   const dt = Math.min((t - last) / 1000, 0.1)
   last = t
+  // World is paused behind an open tool.
+  if (overlay.isOpen) return
   controls.update(dt)
   interaction.update()
   prompt.setLabel(interaction.target?.label ?? null)

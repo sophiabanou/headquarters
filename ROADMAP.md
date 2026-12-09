@@ -48,12 +48,12 @@ Workflow: work on `development`. When a phase is done and checked in the browser
 - [x] 3.6 Check: placeholder cube shows a prompt and logs on E.
 
 ## Phase 4: Tool overlay (`src/ui/overlay.js`)
-- [ ] 4.1 Read `src/projects.json`; resolve each `url` against the site origin.
-- [ ] 4.2 Overlay: full-screen iframe inside a retro frame (title bar with tool name, close button, "open in new tab" link).
-- [ ] 4.3 Opening: exit pointer lock, pause or slow the render loop, mute/duck audio, show the iframe.
-- [ ] 4.4 Closing: button or Esc (also listen for Esc when focus is inside the iframe if possible; otherwise the close button is the way). Hide iframe, show "click to return", resume on click.
-- [ ] 4.5 Deep links: an interactable can pass a hash route (e.g. `/sprig/#/habits`).
-- [ ] 4.6 Emit an `overlay:closed` event so data readers (Phase 7) can refresh.
+- [x] 4.1 Read `src/projects.json`; resolve each `url` against the site origin.
+- [x] 4.2 Overlay: full-screen iframe inside a retro frame (title bar with tool name, close button, "open in new tab" link).
+- [x] 4.3 Opening: exit pointer lock, pause or slow the render loop, mute/duck audio, show the iframe.
+- [x] 4.4 Closing: button or Esc (also listen for Esc when focus is inside the iframe if possible; otherwise the close button is the way). Hide iframe, show "click to return", resume on click.
+- [x] 4.5 Deep links: an interactable can pass a hash route (e.g. `/sprig/#/habits`).
+- [x] 4.6 Emit an `overlay:closed` event so data readers (Phase 7) can refresh.
 - [ ] 4.7 Decide: keep the overlay, or switch to plain navigation. Try it for a few days first.
 - [ ] 4.8 Check: in dev (with proxy) and live, Sprig opens, works, and closes back into the world.
 
