@@ -58,15 +58,18 @@ Workflow: work on `development`. When a phase is done and checked in the browser
 - [ ] 4.8 Check: in dev (with proxy) and live, Sprig opens, works, and closes back into the world.
 
 ## Phase 5: Hub and first room, gray box (`src/world/`)
-- [ ] 5.1 Decide hub layout: central "brainstem" chamber with corridors, or one winding corridor. Recommended for the slice: a short corridor ending in a small chamber with one door.
-- [ ] 5.2 Sketch the layout on paper/grid (units in meters, ceiling ~2.6 m, narrow corridors).
-- [ ] 5.3 World builder helpers: `wall()`, `floor()`, `door()` that create meshes **and** collision boxes together.
-- [ ] 5.4 Build `hub.js` with gray-box geometry and placeholder textures.
-- [ ] 5.5 Room module contract: `createRoom({ scene, registerInteractable, project }) → { update(dt), dispose() }`. Rooms are placed from `projects.json` `room` field.
-- [ ] 5.6 Build `rooms/sprig.js`: small dark room, one bare bulb, a pedestal/table with a pot (placeholder plant).
-- [ ] 5.7 The plant (or a terminal next to it) is the interactable that opens Sprig.
-- [ ] 5.8 Flickering practical lights: a reusable `flickerLight()` with irregular noise, not a sine.
-- [ ] 5.9 Spawn point and facing direction.
+- [x] 5.1 Decide hub layout: central "brainstem" chamber with corridors, or one winding corridor. Recommended for the slice: a short corridor ending in a small chamber with one door.
+  Decided: short corridor from spawn into a small chamber with one door (to Sprig). The chamber grows more doors later and becomes the brainstem.
+- [x] 5.2 Sketch the layout on paper/grid (units in meters, ceiling ~2.6 m, narrow corridors).
+  Grid sketch lives at the top of `src/world/hub.js`.
+- [x] 5.3 World builder helpers: `wall()`, `floor()`, `door()` that create meshes **and** collision boxes together.
+- [x] 5.4 Build `hub.js` with gray-box geometry and placeholder textures.
+- [x] 5.5 Room module contract: `createRoom({ scene, registerInteractable, project }) → { update(dt), dispose() }`. Rooms are placed from `projects.json` `room` field.
+  Built as `createRoom({ root, build, project, registerInteractable, open }) → { update(dt), dispose() }` in `src/world/rooms/<id>.js`, looked up by project id. Rooms fill the hub's door slots in `projects.json` order.
+- [x] 5.6 Build `rooms/sprig.js`: small dark room, one bare bulb, a pedestal/table with a pot (placeholder plant).
+- [x] 5.7 The plant (or a terminal next to it) is the interactable that opens Sprig.
+- [x] 5.8 Flickering practical lights: a reusable `flickerLight()` with irregular noise, not a sine.
+- [x] 5.9 Spawn point and facing direction.
 - [ ] 5.10 Check: walk from spawn through the corridor into the Sprig room and open Sprig.
 
 ## Phase 6: Audio (`src/core/audio.js`)

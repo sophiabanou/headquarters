@@ -41,11 +41,26 @@ export function createControls(camera, domElement) {
   window.addEventListener('blur', () => pressed.clear())
   look.addEventListener('unlock', () => pressed.clear())
 
-  // Accepts a Box3 or an object to box. Floors and overhead things are skipped.
+  // Accepts a Box3 or an object to box. Floors and overhead things are skipped (returns null).
+  // Returns the stored box, for removeCollider.
   function addCollider(objectOrBox) {
     const box = objectOrBox.isBox3 ? objectOrBox.clone() : new THREE.Box3().setFromObject(objectOrBox)
-    if (box.max.y <= p.stepHeight || box.min.y >= p.height) return
+    if (box.max.y <= p.stepHeight || box.min.y >= p.height) return null
     colliders.push(box)
+    return box
+  }
+
+  function removeCollider(box) {
+    const i = colliders.indexOf(box)
+    if (i !== -1) colliders.splice(i, 1)
+  }
+
+  // Feet position [x, y, z]; yaw in radians, 0 faces -z.
+  function teleport([x, y, z], yaw = 0) {
+    position.set(x, y, z)
+    velocity.set(0, 0, 0)
+    camera.quaternion.setFromEuler(new THREE.Euler(0, yaw, 0, 'YXZ'))
+    camera.position.set(x, y + p.eyeHeight, z)
   }
 
   // One axis at a time, so blocked movement on one axis still slides along the other.
@@ -118,6 +133,8 @@ export function createControls(camera, domElement) {
     update,
     lock,
     addCollider,
+    removeCollider,
+    teleport,
     position,
     get isLocked() {
       return look.isLocked

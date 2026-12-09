@@ -27,6 +27,26 @@ export const config = {
     density: 0.15,
   },
 
+  lights: {
+    ambient: 0.12,
+    // Bare bulbs. Rooms can override any of these per bulb.
+    bulb: {
+      color: 0xffd9a0,
+      intensity: 3,
+      distance: 6,
+      decay: 2,
+    },
+    // Bulb flicker: slow waver plus random stuttering dropouts.
+    flicker: {
+      // Waver amount, 0..1 of intensity.
+      waver: 0.06,
+      // Average dropout bursts per second.
+      dropouts: 0.12,
+      // How far a dropout dims, 0..1.
+      depth: 0.8,
+    },
+  },
+
   player: {
     eyeHeight: 1.6,
     // Collision circle radius, meters.
