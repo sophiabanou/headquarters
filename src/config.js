@@ -27,13 +27,13 @@ export const config = {
     preset: 'flesh',
     presets: {
       // Neutral gray murk.
-      ash: { fog: 0x1a1c1a, density: 0.15, ambient: 0xffffff, ambientIntensity: 0.12 },
+      ash: { fog: 0x1a1c1a, density: 0.085, ambient: 0xffffff, ambientIntensity: 0.12 },
       // Damp, faintly ill green.
-      sickly: { fog: 0x1a2117, density: 0.17, ambient: 0xc4dca0, ambientIntensity: 0.13 },
+      sickly: { fog: 0x1a2117, density: 0.095, ambient: 0xc4dca0, ambientIntensity: 0.13 },
       // Warm brown haze, like old rust under a dying lamp.
-      rust: { fog: 0x231914, density: 0.13, ambient: 0xffc49a, ambientIntensity: 0.11 },
+      rust: { fog: 0x231914, density: 0.075, ambient: 0xffc49a, ambientIntensity: 0.11 },
       // Deep, close maroon: being inside something alive.
-      flesh: { fog: 0x1f1416, density: 0.16, ambient: 0xffb4b0, ambientIntensity: 0.12 },
+      flesh: { fog: 0x1f1416, density: 0.09, ambient: 0xffb4b0, ambientIntensity: 0.12 },
     },
   },
 
@@ -43,8 +43,8 @@ export const config = {
     // Thickness at and below \`floor\`, per meter of view ray.
     density: 0.3,
     // World height (m) it's thickest below, and meters over which it thins out going up.
-    floor: -0.6,
-    height: 0.7,
+    floor: -0.15,
+    height: 0.6,
     // Size of the drifting banks (m), and the wind moving them [x, y, z] (m/s).
     bank: 3,
     wind: [0.12, 0.015, 0.07],
@@ -62,6 +62,13 @@ export const config = {
   },
 
   lights: {
+    // Floor lamps: warm and steady, under a shade.
+    lamp: {
+      color: 0xffb070,
+      intensity: 1.8,
+      distance: 5,
+      decay: 2,
+    },
     // Bare bulbs. Rooms can override any of these per bulb.
     bulb: {
       color: 0xffd9a0,
@@ -81,11 +88,11 @@ export const config = {
   },
 
   player: {
-    eyeHeight: 1.6,
+    eyeHeight: 1.3,
     // Collision circle radius, meters.
     radius: 0.3,
     // Colliders entirely below stepHeight or above height are ignored.
-    height: 1.8,
+    height: 1.5,
     stepHeight: 0.2,
     // Meters per second.
     walkSpeed: 1.4,

@@ -11,7 +11,7 @@ export const PROFILES = {
   floor: { scale: 1.1, out: 0, in: 0.055, groove: 0.2, density: 10 },
 }
 
-const GROOVE_COLOR = [0.4, 0.24, 0.28]
+export const GROOVE_COLOR = [0.4, 0.24, 0.28]
 
 // Height of the folds at p (parent space) along the surface normal, and a 0..1 shade
 // (dark in the grooves). Continuous through space, so surfaces that meet line up.

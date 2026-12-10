@@ -158,11 +158,24 @@ function paintTextures() {
   const grain = gray((u, v) => 205 + n.noise(u * 0.5, v * 8, 16) * 40)
   const plain = gray(() => 225 + speck() * 30)
   const soil = gray((u, v) => 150 + n.fbm(u, v, 16) * 90 + (speck() < 0.1 ? 40 : 0))
+  // Woven cloth, worn in places and stained in blotches.
+  const fabric = gray((u, v, x, y) => {
+    const weave = (x + y) % 2 ? 12 : -12
+    const stain = smooth(clamp01((n2.fbm(u + 0.2, v, 4) - 0.58) * 5)) * 70
+    return 195 + weave + (n.fbm(u, v, 8) - 0.5) * 50 - stain
+  })
+  // Old paint or enamel: mottled, with grime gathered in patches and a few chips.
+  const grime = gray((u, v) => {
+    const dirt = smooth(clamp01((n2.fbm(u, v, 4) - 0.52) * 4)) * 75
+    const chip = speck() < 0.02 ? -45 : 0
+    return 222 + (n.fbm(u, v, 8) - 0.5) * 36 - dirt + chip
+  })
 
-  return { concrete, tile, plaster, wood, rust, flesh, tissue, membrane, vessel, grain, plain, soil }
+  return { concrete, tile, plaster, wood, rust, flesh, tissue, membrane, vessel, grain, plain, soil, fabric, grime }
 }
 
 let cache = null
+const onSurface = { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }
 
 // Shared by every room, so never disposed with one.
 export function materials() {
@@ -171,7 +184,7 @@ export function materials() {
 
   cache = {
     // Grayscale maps for things tinted per use (door paint, trim).
-    maps: { grain: t.grain, plain: t.plain },
+    maps: { grain: t.grain, plain: t.plain, fabric: t.fabric, grime: t.grime },
     floor: retroMaterial({ color: 0x8a8c80, map: t.tile }),
     wall: retroMaterial({ color: 0x9a978a, map: t.plaster }),
     ceiling: retroMaterial({ color: 0x6a6a62, map: t.concrete }),
@@ -184,9 +197,10 @@ export function materials() {
     tissue: retroMaterial({ map: t.tissue, vertexColors: true, pulse: 0.01 }),
     tissueCeiling: retroMaterial({ color: 0xb8a8a8, map: t.tissue, vertexColors: true, pulse: 0.014 }),
     membrane: retroMaterial({ map: t.membrane, vertexColors: true, pulse: 0.003 }),
-    artery: retroMaterial({ color: 0x7a2c34, map: t.vessel, pulse: 0.012 }),
-    vein: retroMaterial({ color: 0x4a3452, map: t.vessel, pulse: 0.006 }),
-    nerve: retroMaterial({ color: 0xc4a4a0, map: t.vessel, pulse: 0.004 }),
+    // Vessels lie half sunk in what they crawl over; drawn over it where they thin out.
+    artery: retroMaterial({ color: 0x7a2c34, map: t.vessel, pulse: 0.012, ...onSurface }),
+    vein: retroMaterial({ color: 0x4a3452, map: t.vessel, pulse: 0.006, ...onSurface }),
+    nerve: retroMaterial({ color: 0xc4a4a0, map: t.vessel, pulse: 0.004, ...onSurface }),
     strand: retroMaterial({ color: 0x9a8c88 }),
     root: retroMaterial({ color: 0xa89478, map: t.vessel }),
     // Double sided: the pot is open at the top and its inside shows.

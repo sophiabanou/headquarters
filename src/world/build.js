@@ -193,16 +193,19 @@ export function createBuilder({ parent, controls, interaction, audio, skin = fal
     add(new THREE.Mesh(geometry, m.tissue), { collide: false })
   }
 
-  // Straight wall along x or z between two centerline points [x, z]. Ends are extended by half
-  // the thickness so corners close. Openings: { center, width, height, door } where center is a
-  // coordinate along the wall; `door` adds a frame and leaf (see door()). sides: which faces get
+  // Straight wall along x or z between two centerline points [x, z]. Ends reach past a and b by
+  // `extend` (half the thickness by default, so corners close), or [past a, past b]. Openings: { center, width, height, sill, door, window } where
+  // center is a coordinate along the wall and height is the top of the gap; `sill` leaves wall
+  // below it. `door` adds a frame and leaf (see door()), `window` a frame and glass (see
+  // windowFrame()). sides: which faces get
   // tissue when skinned, 1 = +x/+z, -1 = -x/-z; leave out faces nobody sees.
-  function wall(a, b, { height, thickness = WALL_THICKNESS, openings = [], material = m.wall, sides = [1, -1] }) {
+  function wall(a, b, { height, thickness = WALL_THICKNESS, extend = thickness / 2, openings = [], material = m.wall, sides = [1, -1] }) {
     const along = a[0] !== b[0] ? 'x' : 'z'
     const i = along === 'x' ? 0 : 1
     const line = along === 'x' ? a[1] : a[0]
-    const start = Math.min(a[i], b[i]) - thickness / 2
-    const end = Math.max(a[i], b[i]) + thickness / 2
+    const [ea, eb] = Array.isArray(extend) ? extend : [extend, extend]
+    const start = a[i] <= b[i] ? a[i] - ea : b[i] - eb
+    const end = a[i] <= b[i] ? b[i] + eb : a[i] + ea
     const t = thickness / 2
 
     // Folds flatten toward openings, so door casings sit flush and cut edges stay thin.
@@ -246,8 +249,10 @@ export function createBuilder({ parent, controls, interaction, audio, skin = fal
       const o0 = o.center - o.width / 2
       const o1 = o.center + o.width / 2
       piece(cursor, o0, 0, height)
+      piece(o0, o1, 0, o.sill ?? 0)
       piece(o0, o1, o.height, height)
-      if (o.door) door({ along, line, center: o.center, width: o.width, height: o.height, thickness, ...o.door })
+      if (o.window) windowFrame({ along, line, center: o.center, width: o.width, sill: o.sill, top: o.height, thickness, ...o.window })
+      else if (o.door) door({ along, line, center: o.center, width: o.width, height: o.height, thickness, ...o.door })
       else if (skin) rim(along, line, o0, o1, o.height, t * 1.3)
       cursor = o1
     }
@@ -270,11 +275,72 @@ export function createBuilder({ parent, controls, interaction, audio, skin = fal
     return add(mesh, { to, collide })
   }
 
+  // Places a group in a wall's local frame: x along the wall, z out of it, origin on the
+  // centerline at floor height.
+  function wallFrame(along, line, center) {
+    const group = new THREE.Group()
+    if (along === 'x') group.position.set(center, 0, line)
+    else {
+      group.position.set(line, 0, center)
+      group.rotation.y = -Math.PI / 2
+    }
+    parent.add(group)
+    return group
+  }
+
+  // Casing on both faces around an opening, sides standing on y0, across the top.
+  function casing(group, w, y0, top, t) {
+    for (const s of [1, -1]) {
+      const z0 = s * t
+      const z1 = s * (t + 0.03)
+      piece(group, [-w - 0.1, y0, z0], [-w, top + 0.1, z1], m.trim)
+      piece(group, [w, y0, z0], [w + 0.1, top + 0.1, z1], m.trim)
+      piece(group, [-w, top, z0], [w, top + 0.1, z1], m.trim)
+    }
+  }
+
+  // Thin parts laid on a surface. Pulled forward in depth, since vertex wobble moves them by more
+  // than the few millimeters they stand proud.
+  function onTop(params) {
+    const material = retroMaterial({ ...params, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })
+    ownMaterials.push(material)
+    return material
+  }
+
+  // Four-pane sash window: frame, cross bars, a sill board on both faces and faint glass.
+  function windowFrame({ along, line, center, width, sill, top, thickness = WALL_THICKNESS, glass = 0x5a6466 }) {
+    const group = wallFrame(along, line, center)
+    const t = thickness / 2
+    const w = width / 2
+    // Frame pieces butt rather than overlap, so no two faces share a plane.
+    const z = [-t + 0.04, t - 0.04]
+    const [y0, y1, mid] = [sill + FRAME, top - FRAME, (sill + top) / 2]
+    piece(group, [-w, y0, z[0]], [-w + FRAME, y1, z[1]], m.trim)
+    piece(group, [w - FRAME, y0, z[0]], [w, y1, z[1]], m.trim)
+    piece(group, [-w, y1, z[0]], [w, top, z[1]], m.trim)
+    piece(group, [-w, sill, z[0]], [w, y0, z[1]], m.trim)
+    piece(group, [-0.02, y0, -0.025], [0.02, y1, 0.025], m.trim)
+    for (const [a, b] of [[-w + FRAME, -0.02], [0.02, w - FRAME]]) piece(group, [a, mid - 0.02, -0.025], [b, mid + 0.02, 0.025], m.trim)
+    // The sill board stands in for the casing's bottom. It sits proud of the wall under it, so
+    // their tops don't share a plane.
+    piece(group, [-w - 0.12, sill - 0.01, -t - 0.06], [w + 0.12, sill + 0.02, t + 0.06], m.wood)
+    casing(group, w, sill, top, t)
+
+    // Barely there: a faint cold sheen over what's outside.
+    const pane = new THREE.MeshBasicMaterial({ color: glass, transparent: true, opacity: 0.12, depthWrite: false, side: THREE.DoubleSide })
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width - FRAME * 2, top - sill - FRAME * 2), pane)
+    mesh.position.set(0, (sill + top) / 2, 0)
+    add(mesh, { to: group, collide: false })
+    return group
+  }
+
   // Panelled door with a wire-glass window, closed until E opens it.
   // swing: which side the leaf opens into (1 is +z for walls along x, -x for walls along z); the
   // other side is the front, where the casing, plaque and light under the door go.
   // Style, usually from the room behind it: paint, glass and glow colors, sign text, and
   // decorate(ctx) to add the room's own touches in the door's local frame.
+  // leaf: false leaves just the frame, an open doorway. locked: it never opens. glazed: false
+  // puts a third panel where the window would be.
   function door({
     along,
     line,
@@ -289,34 +355,27 @@ export function createBuilder({ parent, controls, interaction, audio, skin = fal
     glow = null,
     sign = null,
     decorate = null,
+    leaf: hasLeaf = true,
+    glazed = true,
+    locked = false,
   }) {
-    // Local frame: x along the wall, z out of the wall, origin at the opening's bottom center.
-    const group = new THREE.Group()
-    if (along === 'x') group.position.set(center, 0, line)
-    else {
-      group.position.set(line, 0, center)
-      group.rotation.y = -Math.PI / 2
-    }
-    parent.add(group)
+    const group = wallFrame(along, line, center)
     const front = -swing
     const t = thickness / 2
     const w = width / 2
 
-    const paintMat = retroMaterial({ color: paint, map: m.maps.grain })
-    const panelMat = retroMaterial({ color: new THREE.Color(paint).multiplyScalar(0.7), map: m.maps.grain })
-    ownMaterials.push(paintMat, panelMat)
 
     // Jambs and head inside the opening, casing around it on both faces.
-    piece(group, [-w, 0, -t - 0.02], [-w + FRAME, height, t + 0.02], m.trim, true)
-    piece(group, [w - FRAME, 0, -t - 0.02], [w, height, t + 0.02], m.trim, true)
+    piece(group, [-w, 0, -t - 0.02], [-w + FRAME, height - FRAME, t + 0.02], m.trim, true)
+    piece(group, [w - FRAME, 0, -t - 0.02], [w, height - FRAME, t + 0.02], m.trim, true)
     piece(group, [-w, height - FRAME, -t - 0.02], [w, height, t + 0.02], m.trim)
-    for (const s of [1, -1]) {
-      const z0 = s * t
-      const z1 = s * (t + 0.03)
-      piece(group, [-w - 0.1, 0, z0], [-w, height + 0.1, z1], m.trim)
-      piece(group, [w, 0, z0], [w + 0.1, height + 0.1, z1], m.trim)
-      piece(group, [-w, height, z0], [w, height + 0.1, z1], m.trim)
-    }
+    casing(group, w, 0, height, t)
+    if (!hasLeaf) return
+
+    const paintMat = retroMaterial({ color: paint, map: m.maps.grain })
+    ownMaterials.push(paintMat)
+    const panelMat = onTop({ color: new THREE.Color(paint).multiplyScalar(0.7), map: m.maps.grain })
+    const fittingMat = onTop({ color: m.metal.color, map: m.maps.plain })
 
     // Leaf, built from its hinge edge: x 0..lw, y 0..lh.
     const lw = width - FRAME * 2 - 0.02
@@ -328,31 +387,35 @@ export function createBuilder({ parent, controls, interaction, audio, skin = fal
     const lt = LEAF / 2
     const [wx0, wx1, wy0, wy1] = [0.2, lw - 0.2, lh * 0.6, lh * 0.86]
     const y0 = 0.01
-    piece(leaf, [0, y0, -lt], [lw, wy0, lt], paintMat)
-    piece(leaf, [0, wy1, -lt], [lw, lh, lt], paintMat)
-    piece(leaf, [0, wy0, -lt], [wx0, wy1, lt], paintMat)
-    piece(leaf, [wx1, wy0, -lt], [lw, wy1, lt], paintMat)
-    piece(leaf, [wx0, wy0, -0.004], [wx1, wy1, 0.004], glassMaterial(glass))
+    if (glazed) {
+      piece(leaf, [0, y0, -lt], [lw, wy0, lt], paintMat)
+      piece(leaf, [0, wy1, -lt], [lw, lh, lt], paintMat)
+      piece(leaf, [0, wy0, -lt], [wx0, wy1, lt], paintMat)
+      piece(leaf, [wx1, wy0, -lt], [lw, wy1, lt], paintMat)
+      piece(leaf, [wx0, wy0, -0.004], [wx1, wy1, 0.004], glassMaterial(glass))
+    } else piece(leaf, [0, y0, -lt], [lw, lh, lt], paintMat)
 
     for (const s of [1, -1]) {
       const z = (d) => s * (lt + d)
-      // Window bead
-      piece(leaf, [wx0 - 0.025, wy0 - 0.025, s * lt], [wx1 + 0.025, wy0, z(0.01)], panelMat)
-      piece(leaf, [wx0 - 0.025, wy1, s * lt], [wx1 + 0.025, wy1 + 0.025, z(0.01)], panelMat)
-      piece(leaf, [wx0 - 0.025, wy0, s * lt], [wx0, wy1, z(0.01)], panelMat)
-      piece(leaf, [wx1, wy0, s * lt], [wx1 + 0.025, wy1, z(0.01)], panelMat)
+      if (glazed) {
+        // Window bead
+        piece(leaf, [wx0 - 0.025, wy0 - 0.025, s * lt], [wx1 + 0.025, wy0, z(0.01)], panelMat)
+        piece(leaf, [wx0 - 0.025, wy1, s * lt], [wx1 + 0.025, wy1 + 0.025, z(0.01)], panelMat)
+        piece(leaf, [wx0 - 0.025, wy0, s * lt], [wx0, wy1, z(0.01)], panelMat)
+        piece(leaf, [wx1, wy0, s * lt], [wx1 + 0.025, wy1, z(0.01)], panelMat)
+      } else piece(leaf, [0.12, wy0, s * lt], [lw - 0.12, wy1, z(0.012)], panelMat)
       // Raised panels
       piece(leaf, [0.12, 0.3, s * lt], [lw - 0.12, wy0 * 0.52, z(0.012)], panelMat)
       piece(leaf, [0.12, wy0 * 0.58, s * lt], [lw - 0.12, wy0 - 0.12, z(0.012)], panelMat)
       // Kick plate
-      piece(leaf, [0.03, y0 + 0.02, s * lt], [lw - 0.03, 0.22, z(0.005)], m.metal)
+      piece(leaf, [0.03, y0 + 0.02, s * lt], [lw - 0.03, 0.22, z(0.005)], fittingMat)
       // Lever handle: rose, neck, bar pointing at the hinge
-      piece(leaf, [lw - 0.11, 0.92, s * lt], [lw - 0.06, 1.08, z(0.012)], m.metal)
-      piece(leaf, [lw - 0.095, 0.99, z(0.012)], [lw - 0.075, 1.01, z(0.04)], m.metal)
-      piece(leaf, [lw - 0.22, 0.99, z(0.04)], [lw - 0.075, 1.015, z(0.055)], m.metal)
+      piece(leaf, [lw - 0.11, 0.92, s * lt], [lw - 0.06, 1.08, z(0.012)], fittingMat)
+      piece(leaf, [lw - 0.095, 0.99, z(0.012)], [lw - 0.075, 1.01, z(0.04)], fittingMat)
+      piece(leaf, [lw - 0.22, 0.99, z(0.04)], [lw - 0.075, 1.015, z(0.055)], fittingMat)
     }
     // Hinge knuckles on the hinge edge
-    for (const y of [0.22, lh - 0.36]) piece(leaf, [-0.012, y, -lt - 0.006], [0.012, y + 0.14, lt + 0.006], m.trim)
+    for (const y of [0.22, lh - 0.36]) piece(leaf, [-0.012, y, -lt - 0.015], [0.012, y + 0.14, lt + 0.015], m.trim)
 
     if (sign) {
       const y = height + 0.32
@@ -433,7 +496,7 @@ export function createBuilder({ parent, controls, interaction, audio, skin = fal
       const remaining = target ? 1 - progress : progress
       sound?.play({ duration: DOOR_SWING_TIME * remaining, latch: progress === 0, shut: target === 0 })
     }
-    if (interaction) unregisters.push(interaction.register(entry))
+    if (interaction && !locked) unregisters.push(interaction.register(entry))
 
     updaters.push((dt) => {
       if (progress === target) return
@@ -500,6 +563,7 @@ export function createBuilder({ parent, controls, interaction, audio, skin = fal
     ceiling,
     wall,
     door,
+    windowFrame,
     bulb,
     collider,
     // Every tissue surface made so far.

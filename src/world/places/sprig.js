@@ -9,8 +9,8 @@ import { flickerLight } from '../flicker.js'
 import { createVines, growing, growingInstances, leafGeometry } from '../vines.js'
 import { candle, cauldron, herbBundle, herbPots, jar, potGeometry, soilGeometry, toneColor } from '../greenhouse.js'
 
-// The raised hollow on the west side, open to the ventricle.
-export const site = 'alcove'
+// The living room's back corner, by the west window.
+export const site = 'living-northwest'
 
 // Seconds for the room to ease most of the way to new data.
 const EASE = 2.5
