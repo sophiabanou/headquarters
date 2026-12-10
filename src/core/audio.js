@@ -14,6 +14,8 @@ export function createAudio(camera) {
   let listener = null
   let ctx = null
   let ducked = false
+  let volume = a.volume
+  let suspended = false
   let staticGain = null
   let crackleGain = null
   let noise = null
@@ -25,7 +27,7 @@ export function createAudio(camera) {
   function start() {
     if (listener) {
       // Safari can suspend the context again (e.g. after the tab is hidden).
-      if (ctx.state !== 'running') ctx.resume()
+      if (ctx.state !== 'running' && !suspended) ctx.resume()
       return
     }
     listener = new THREE.AudioListener()
@@ -45,7 +47,7 @@ export function createAudio(camera) {
   }
 
   function applyMaster(time = a.duckTime) {
-    const target = a.volume * (ducked ? a.duck : 1)
+    const target = volume * (ducked ? a.duck : 1)
     listener.gain.gain.setTargetAtTime(target, ctx.currentTime, time / 3)
   }
 
@@ -339,6 +341,18 @@ export function createAudio(camera) {
     setDucked(value) {
       ducked = value
       if (listener) applyMaster()
+    },
+    // Master volume, 0..1 (settings).
+    setVolume(value) {
+      volume = value
+      if (listener) applyMaster(0.15)
+    },
+    // Stops all sound while the tab is hidden.
+    setSuspended(value) {
+      suspended = value
+      if (!ctx) return
+      if (value) ctx.suspend()
+      else ctx.resume()
     },
   }
 }

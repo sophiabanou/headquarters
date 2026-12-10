@@ -35,6 +35,8 @@ export function createControls(camera, domElement) {
   const colliders = []
   const pressed = new Set()
   let bobPhase = 0
+  // Settings can turn head bob off on top of config.headBob.on.
+  let bobAllowed = true
   // Floor height under (x, z), and signed distance to the walkable area's edge (positive inside).
   let ground = () => 0
   const boundaries = []
@@ -154,7 +156,7 @@ export function createControls(camera, domElement) {
       for (const fn of stepListeners) fn(speed / p.walkSpeed)
     }
     bobPhase = nextPhase % (Math.PI * 2)
-    const weight = config.headBob.on ? Math.min(speed / p.walkSpeed, 1.5) : 0
+    const weight = config.headBob.on && bobAllowed ? Math.min(speed / p.walkSpeed, 1.5) : 0
     const bobY = -Math.abs(Math.sin(bobPhase)) * config.headBob.amount * weight
     const bobX = Math.sin(bobPhase) * config.headBob.amount * 0.5 * weight
 
@@ -180,6 +182,13 @@ export function createControls(camera, domElement) {
       position.y = fn(position.x, position.z)
     },
     position,
+    // Look sensitivity multiplier (settings).
+    setSensitivity: (value) => {
+      look.pointerSpeed = p.lookSensitivity * value
+    },
+    setHeadBob: (on) => {
+      bobAllowed = on
+    },
     get isLocked() {
       return look.isLocked
     },

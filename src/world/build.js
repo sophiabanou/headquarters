@@ -129,6 +129,7 @@ export function createBuilder({ parent, controls, interaction, audio, skin = fal
   const updaters = []
   const unregisters = []
   const ownMaterials = []
+  const ownTextures = []
   const sounds = []
   const surfaces = []
 
@@ -358,6 +359,7 @@ export function createBuilder({ parent, controls, interaction, audio, skin = fal
       piece(group, [-0.3, y - 0.1, front * t], [0.3, y + 0.1, front * (t + 0.012)], m.trim)
       const plaqueMat = signMaterial(sign)
       ownMaterials.push(plaqueMat)
+      ownTextures.push(plaqueMat.map)
       const plaque = new THREE.Mesh(new THREE.PlaneGeometry(0.54, 0.16), plaqueMat)
       plaque.position.set(0, y, front * (t + 0.015))
       if (front < 0) plaque.rotation.y = Math.PI
@@ -483,6 +485,7 @@ export function createBuilder({ parent, controls, interaction, audio, skin = fal
     for (const box of colliders) controls.removeCollider(box)
     for (const geometry of geometries) geometry.dispose()
     for (const material of ownMaterials) material.dispose()
+    for (const texture of ownTextures) texture.dispose()
     parent.traverse((o) => {
       if (o.isMesh && o.material.isMeshBasicMaterial) o.material.dispose()
     })

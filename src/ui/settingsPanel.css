@@ -1,0 +1,79 @@
+.settings {
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(8, 9, 8, 0.6);
+  font-family: var(--retro-font);
+  text-transform: lowercase;
+  letter-spacing: 0.15em;
+  -webkit-font-smoothing: none;
+  user-select: none;
+}
+
+.settings[hidden] {
+  display: none;
+}
+
+.settings-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  min-width: 22rem;
+  padding: 1.4rem 1.6rem;
+  border: 2px solid #55544c;
+  box-shadow: 0 0 0 1px #000, 0 0 40px rgba(0, 0, 0, 0.8);
+  background: #0e0f0e;
+  color: #b8b4a4;
+  font-size: 1.2rem;
+}
+
+.settings-title {
+  color: #6b6a60;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+}
+
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  cursor: pointer;
+}
+
+.settings-row input[type='range'] {
+  width: 10rem;
+  accent-color: #8a877a;
+  cursor: pointer;
+}
+
+.settings-check input {
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: #8a877a;
+  cursor: pointer;
+}
+
+.settings-hint {
+  margin-top: -0.6rem;
+  color: #55544c;
+  font-size: 1rem;
+}
+
+.settings-done {
+  align-self: flex-end;
+  padding: 0.15rem 0.7rem;
+  border: 1px solid #55544c;
+  background: none;
+  color: #e6e1cc;
+  font: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+}
+
+.settings-done:hover {
+  border-color: #e6e1cc;
+}

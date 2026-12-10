@@ -59,7 +59,7 @@ export function vessels(surface, { trees, radius, rand, length = 2.2, depth = 3 
 // Walks over a surface from `start`, heading roughly along `dir`, turning a little each step.
 // snap(p) → { position, normal }: nearest point on the surface. Calls visit(point, normal, dir)
 // each step; stops after `length` meters, or where the surface jumps (an edge or a gap).
-function crawl(snap, start, dir, length, step, rand, visit) {
+export function crawl(snap, start, dir, length, step, rand, visit) {
   const p = start.clone()
   const d = dir.clone()
   const turn = new THREE.Quaternion()

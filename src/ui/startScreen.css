@@ -47,3 +47,20 @@
   0%, 100% { opacity: 0.9; }
   50% { opacity: 0.35; }
 }
+
+.start-settings {
+  padding: 0.1rem 0.6rem;
+  border: 1px solid #3b3a35;
+  background: none;
+  color: #6b6a60;
+  font: inherit;
+  font-size: 1rem;
+  letter-spacing: 0.2em;
+  text-transform: inherit;
+  cursor: pointer;
+}
+
+.start-settings:hover {
+  border-color: #8a877a;
+  color: #b8b4a4;
+}

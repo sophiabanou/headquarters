@@ -1,4 +1,4 @@
-// Dev only: main.js imports this behind import.meta.env.DEV, so it never ships.
+// Dev only: app.js imports this behind import.meta.env.DEV, so it never ships.
 import { config } from '../config.js'
 import { setWobble, setAffine } from './retroMaterial.js'
 

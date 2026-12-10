@@ -1,0 +1,48 @@
+.fallback {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.2rem;
+  padding: 2rem;
+  background: #080908;
+  color: #8a877a;
+  font-family: var(--retro-font);
+  font-size: 1.2rem;
+  letter-spacing: 0.15em;
+  text-align: center;
+  text-transform: lowercase;
+  -webkit-font-smoothing: none;
+}
+
+.fallback-title {
+  color: #6b6a60;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+}
+
+.fallback-note {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.fallback-links {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: #55544c;
+}
+
+.fallback-links a {
+  color: #e6e1cc;
+  font-size: 1.5rem;
+  text-decoration: none;
+  border-bottom: 1px solid #55544c;
+}
+
+.fallback-links a:hover {
+  border-bottom-color: #e6e1cc;
+}

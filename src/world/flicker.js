@@ -2,6 +2,12 @@ import { config } from '../config.js'
 
 const BULB_MIN = 0.4
 
+// Reduced effects: every light burns steady.
+let steady = false
+export function setSteadyLights(on) {
+  steady = on
+}
+
 function hash(n) {
   const s = Math.sin(n * 127.1 + 311.7) * 43758.5453
   return s - Math.floor(s)
@@ -28,6 +34,12 @@ export function flickerLight(light, { bulb = null, seen = null, unseen = {}, ...
   let level = 1
 
   function update(dt) {
+    if (steady) {
+      level = 1
+      light.intensity = base
+      if (bulb) bulb.material.color.copy(bulbColor)
+      return
+    }
     const watched = !seen || seen()
     const o = watched ? calm : restless
     // Caught in the act: it steadies the moment you look.

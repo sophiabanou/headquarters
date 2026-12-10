@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { config } from '../config.js'
+import { setMist } from '../core/retroMaterial.js'
 
 // Fog, background and ambient light from a named preset in config.atmosphere.
 export function createAtmosphere(scene) {
@@ -19,6 +20,7 @@ export function createAtmosphere(scene) {
     scene.background.set(p.fog)
     ambient.color.set(p.ambient)
     ambient.intensity = p.ambientIntensity
+    setMist({ ...config.mist, ...p.mist })
     // The page behind the canvas shows at the edges while resizing.
     document.body.style.background = `#${fog.color.getHexString()}`
   }

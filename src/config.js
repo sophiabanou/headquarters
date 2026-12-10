@@ -24,7 +24,7 @@ export const config = {
 
   // Fog and ambient mood. Pick one by name; in dev, F5 cycles them live.
   atmosphere: {
-    preset: 'ash',
+    preset: 'flesh',
     presets: {
       // Neutral gray murk.
       ash: { fog: 0x1a1c1a, density: 0.15, ambient: 0xffffff, ambientIntensity: 0.12 },
@@ -35,6 +35,25 @@ export const config = {
       // Deep, close maroon: being inside something alive.
       flesh: { fog: 0x1f1416, density: 0.16, ambient: 0xffb4b0, ambientIntensity: 0.12 },
     },
+  },
+
+  // Drifting mist on top of the fog: pools in low places and rolls slowly through. An
+  // atmosphere preset can override any of these under its own \`mist\`.
+  mist: {
+    // Thickness at and below \`floor\`, per meter of view ray.
+    density: 0.3,
+    // World height (m) it's thickest below, and meters over which it thins out going up.
+    floor: -0.6,
+    height: 0.7,
+    // Size of the drifting banks (m), and the wind moving them [x, y, z] (m/s).
+    bank: 3,
+    wind: [0.12, 0.015, 0.07],
+    // Mist that hangs in banks at any height, as a share of the floor's thickness.
+    banks: 0.18,
+    // How much brighter than the fog color it is, so it reads as mist, not darkness.
+    lift: 2.2,
+    // How far along each view ray it's gathered (m). Past this the plain fog has it covered.
+    reach: 10,
   },
 
   brain: {

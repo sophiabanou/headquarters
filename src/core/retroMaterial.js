@@ -8,7 +8,73 @@ const uniforms = {
   uAffine: { value: config.retro.affine ? 1 : 0 },
   uTime: { value: 0 },
   uBeatRate: { value: config.brain.beatRate },
+  // Scales every heartbeat swell; 0 holds the tissue still.
+  uPulseScale: { value: 1 },
+  // density, floor, height, banks
+  uMist: { value: new THREE.Vector4() },
+  uMistWind: { value: new THREE.Vector3() },
+  // 1 / bank size, lift, reach
+  uMistShape: { value: new THREE.Vector3() },
 }
+
+// Samples per view ray. Few is fine: the jitter and the dither hide the steps.
+const MIST_STEPS = 8
+
+// See config.mist.
+export function setMist({ density, floor, height, banks, wind, bank, lift, reach }) {
+  uniforms.uMist.value.set(density, floor, height, banks)
+  uniforms.uMistWind.value.fromArray(wind)
+  uniforms.uMistShape.value.set(1 / bank, lift, reach)
+}
+
+const mistPars = `
+  uniform vec4 uMist;
+  uniform vec3 uMistWind;
+  uniform vec3 uMistShape;
+  varying vec3 vMistWorld;
+  float mistHash(vec3 p) {
+    p = fract(p * 0.3183099 + 0.1);
+    p *= 17.0;
+    return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+  }
+  float mistNoise(vec3 x) {
+    vec3 i = floor(x);
+    vec3 f = fract(x);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(
+      mix(mix(mistHash(i), mistHash(i + vec3(1, 0, 0)), f.x), mix(mistHash(i + vec3(0, 1, 0)), mistHash(i + vec3(1, 1, 0)), f.x), f.y),
+      mix(mix(mistHash(i + vec3(0, 0, 1)), mistHash(i + vec3(1, 0, 1)), f.x), mix(mistHash(i + vec3(0, 1, 1)), mistHash(i + vec3(1, 1, 1)), f.x), f.y),
+      f.z);
+  }
+  // Mist per meter at p: thick near the floor, in drifting banks.
+  float mistAt(vec3 p) {
+    vec3 q = (p - uMistWind * uTime) * uMistShape.x;
+    float n = mistNoise(q) * 0.65 + mistNoise(q * 2.3 + 7.1) * 0.35;
+    float banks = smoothstep(0.35, 0.75, n);
+    float low = exp(-max(p.y - uMist.y, 0.0) / uMist.z);
+    return uMist.x * (low * (0.35 + 0.65 * banks) + uMist.w * banks);
+  }`
+
+// Plain exp2 fog plus the mist gathered between the camera and this fragment.
+const mistFog = `
+  #ifdef USE_FOG
+    vec3 mistRay = vMistWorld - cameraPosition;
+    float mistDist = length(mistRay);
+    float mistStep = min(mistDist, uMistShape.z) / ${MIST_STEPS}.0;
+    vec3 mistDir = mistRay / max(mistDist, 1e-4);
+    // Per-pixel offset, so the samples don't show as rings.
+    float mistJitter = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+    float mistTau = 0.0;
+    for (int i = 0; i < ${MIST_STEPS}; i++) mistTau += mistAt(cameraPosition + mistDir * (float(i) + mistJitter) * mistStep);
+    mistTau *= mistStep;
+    #ifdef FOG_EXP2
+      float fogTau = fogDensity * fogDensity * vFogDepth * vFogDepth;
+    #else
+      float fogTau = -log(1.0 - smoothstep(fogNear, fogFar, vFogDepth) + 1e-4);
+    #endif
+    vec3 fogTint = mix(fogColor, fogColor * uMistShape.y, mistTau / (fogTau + mistTau + 1e-4));
+    gl_FragColor.rgb = mix(gl_FragColor.rgb, fogTint, 1.0 - exp(-fogTau - mistTau));
+  #endif`
 
 // Seconds; drives the heartbeat pulse.
 export function setTime(seconds) {
@@ -23,6 +89,10 @@ export function beat(phase) {
 
 export function setWobble(on) {
   uniforms.uWobble.value = on ? 1 : 0
+}
+
+export function setPulse(on) {
+  uniforms.uPulseScale.value = on ? 1 : 0
 }
 
 export function setAffine(on) {
@@ -50,7 +120,9 @@ export function retroMaterial({ pulse = 0, ...params } = {}) {
         uniform float uTime;
         uniform float uBeatRate;
         uniform float uPulse;
+        uniform float uPulseScale;
         varying float vAffineW;
+        ${mistPars}
         float beat(float phase) {
           float p = fract(phase);
           return exp(-pow(p - 0.05, 2.0) / 0.003) + 0.55 * exp(-pow(p - 0.22, 2.0) / 0.004);
@@ -62,7 +134,7 @@ export function retroMaterial({ pulse = 0, ...params } = {}) {
         // The beat travels through the tissue as a slow wave.
         if (uPulse > 0.0) {
           vec3 wp = (modelMatrix * vec4(transformed, 1.0)).xyz;
-          transformed += objectNormal * uPulse * beat(uTime * uBeatRate - dot(wp, vec3(0.04, 0.02, -0.06)));
+          transformed += objectNormal * uPulse * uPulseScale * beat(uTime * uBeatRate - dot(wp, vec3(0.04, 0.02, -0.06)));
         }`,
       )
       .replace(
@@ -75,6 +147,11 @@ export function retroMaterial({ pulse = 0, ...params } = {}) {
         }
         // Affine: pre-multiply by w; the fragment divides it back out, cancelling perspective correction.
         vAffineW = uAffine > 0.5 ? gl_Position.w : 1.0;
+        vec4 mistWorld = vec4(transformed, 1.0);
+        #ifdef USE_INSTANCING
+          mistWorld = instanceMatrix * mistWorld;
+        #endif
+        vMistWorld = (modelMatrix * mistWorld).xyz;
         #ifdef USE_MAP
           vMapUv *= vAffineW;
         #endif`,
@@ -83,8 +160,11 @@ export function retroMaterial({ pulse = 0, ...params } = {}) {
       .replace(
         '#include <common>',
         `#include <common>
-        varying float vAffineW;`,
+        uniform float uTime;
+        varying float vAffineW;
+        ${mistPars}`,
       )
+      .replace('#include <fog_fragment>', mistFog)
       .replace(
         '#include <map_fragment>',
         `#ifdef USE_MAP

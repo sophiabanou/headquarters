@@ -25,7 +25,7 @@ export function createHub({ scene, controls, interaction, overlay, audio }) {
   build.add(cavern.mesh, { collide: false })
   controls.setGround(floorAt)
   controls.addBoundary(clearance)
-  dressCavern(build, cavern)
+  const dressing = dressCavern(build, cavern)
 
   // Sites asked for by name first, then the rest in projects.json order.
   const free = sites()
@@ -66,6 +66,12 @@ export function createHub({ scene, controls, interaction, overlay, audio }) {
     update(dt) {
       build.update(dt)
       for (const place of places) place.update(dt)
+    },
+    // Unloads the whole world: places, dressing, cavern, colliders, sounds.
+    dispose() {
+      for (const place of places) place.dispose()
+      dressing.dispose()
+      build.dispose()
     },
   }
 }

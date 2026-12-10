@@ -79,9 +79,30 @@ const mean = (values) => {
   return known.length ? known.reduce((a, b) => a + b, 0) / known.length : null
 }
 
+// One habit on its own: health 0..1 (as gentle as plantHealth), and whether this period's
+// target is met.
+function habitHealth(habit, log, now) {
+  const share = (date) => Math.min(countFor(log, habit, date), habit.target) / habit.target
+  const done = share(now) >= 1
+  if (habit.frequency === 'weekly') {
+    const pace = ((now.getDay() + 6) % 7 + 1) / 7
+    return { health: 0.35 + 0.65 * Math.min(1, share(now) / pace), done }
+  }
+  const days = []
+  for (let i = HISTORY_DAYS; i >= 1; i--) {
+    const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i)
+    const endOfDay = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1).getTime()
+    if (!Number.isFinite(habit.createdAt) || habit.createdAt < endOfDay) days.push(share(date))
+  }
+  const past = mean(days)
+  const today = Math.max(share(now), past ?? 0.5)
+  return { health: past == null ? today : past * 0.75 + today * 0.25, done }
+}
+
 // Everything the room needs, from Sprig's state. Fields are null when there's nothing to measure.
 // today/week: completion so far. history: daily completion for the HISTORY_DAYS before today,
-// oldest first. missed: share of those past daily targets left undone.
+// oldest first. missed: share of those past daily targets left undone. perHabit: each habit's
+// { id, color, health, done }, in Sprig's order.
 export function habitStats(state, now = new Date()) {
   const habits = cleanHabits(state)
   const log = isObject(state.log) ? state.log : {}
@@ -100,6 +121,7 @@ export function habitStats(state, now = new Date()) {
     week: completion(weekly, log, now),
     history,
     missed: past == null ? null : 1 - past,
+    perHabit: habits.map((h) => ({ id: h.id, color: typeof h.color === 'string' ? h.color : null, ...habitHealth(h, log, now) })),
   }
 }
 

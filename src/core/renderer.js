@@ -59,14 +59,16 @@ export function createRenderer() {
 
   let effectsOn = true
   let ditherOn = config.render.ditherOn
+  let strength = 1
 
-  // Dither off also lifts the color limit, otherwise the fog bands hard.
+  // Dither off also lifts the color limit, otherwise the fog bands hard. Strength eases the
+  // color limit, dither and vignette together.
   function applyPost() {
     const u = postMaterial.uniforms
     const dither = effectsOn && ditherOn
-    u.uColorLevels.value = dither ? config.render.colorLevels : 256
-    u.uDither.value = dither ? config.render.dither : 0
-    u.uVignette.value = effectsOn ? config.render.vignette : 0
+    u.uColorLevels.value = dither ? Math.round(256 + (config.render.colorLevels - 256) * strength) : 256
+    u.uDither.value = dither ? config.render.dither * strength : 0
+    u.uVignette.value = effectsOn ? config.render.vignette * strength : 0
   }
   applyPost()
 
@@ -81,10 +83,17 @@ export function createRenderer() {
     applyPost()
   }
 
+  // 0..1 (settings).
+  function setEffectStrength(value) {
+    strength = value
+    applyPost()
+  }
+
   return {
     render,
     setPostEffects,
     setDither,
+    setEffectStrength,
     get ditherOn() {
       return ditherOn
     },

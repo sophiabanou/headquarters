@@ -92,7 +92,8 @@ Workflow: work on `development`. When a phase is done and checked in the browser
 - [ ] 7.7 Check: log a habit in Sprig (through the overlay), close it, plant changes. Empty/garbled localStorage doesn't crash.
 
 ## Phase 8: Atmosphere and art pass
-- [ ] 8.1 Prototype 2–3 fog/palette presets (e.g. gray fog, sickly green, rust dusk) in `config.js`; pick by eye.
+- [x] 8.1 Prototype 2–3 fog/palette presets (e.g. gray fog, sickly green, rust dusk) in `config.js`; pick by eye.
+  Four presets (ash, sickly, rust, flesh); picked flesh. Drifting floor mist added on top (`config.mist`).
 - [x] 8.2 Real low-res textures (64–128 px): concrete, tile, rust metal, flesh-ish wall, wood. CC0 sources or hand-made.
   Hand-made in code (`src/world/materials.js`), 64 px, plus brain tissue, membrane and vessel.
 - [x] 8.3 "Brain" details: wire/nerve cables along ceilings, fleshy wall patches, institutional props (lockers, gurney, radiator). Low poly `.glb` from Kenney/Quaternius or Blender.
@@ -103,14 +104,18 @@ Workflow: work on `development`. When a phase is done and checked in the browser
 - [ ] 8.7 Check: walk the whole space with sound on; it feels quiet and a bit off, not scary.
 
 ## Phase 9: Polish and robustness
-- [ ] 9.1 WebGL unavailable → friendly message with links to the tools.
-- [ ] 9.2 Pause rendering when the tab is hidden (`visibilitychange`).
-- [ ] 9.3 Settings panel (DOM, from pause screen): mouse sensitivity, volume, effect strength, "reduced effects" (no grain, no wobble, no flicker), saved under HQ's own key (`hq-settings`).
-- [ ] 9.4 Respect `prefers-reduced-motion` as the default for reduced effects.
-- [ ] 9.5 Dispose geometries/materials/textures when rooms unload (future-proofing).
+- [x] 9.1 WebGL unavailable → friendly message with links to the tools.
+  `main.js` checks for WebGL 2, then loads `app.js`; no WebGL or a failed start shows `ui/fallback.js`.
+- [x] 9.2 Pause rendering when the tab is hidden (`visibilitychange`).
+  Audio is suspended too.
+- [x] 9.3 Settings panel (DOM, from pause screen): mouse sensitivity, volume, effect strength, "reduced effects" (no grain, no wobble, no flicker), saved under HQ's own key (`hq-settings`).
+  Reduced effects also stops head bob and the heartbeat swell. No grain exists (1.4).
+- [x] 9.4 Respect `prefers-reduced-motion` as the default for reduced effects.
+- [x] 9.5 Dispose geometries/materials/textures when rooms unload (future-proofing).
 - [ ] 9.6 Performance check on a normal laptop: 60fps, bundle size, asset sizes. Compress textures/audio.
 - [ ] 9.7 Cross-browser check: Chrome, Firefox, Safari (pointer lock and audio unlock differ).
-- [ ] 9.8 Favicon and page title.
+- [x] 9.8 Favicon and page title.
+  Pixel-art brain (`public/favicon.svg`), flesh theme color.
 
 ## Phase 10: v1 release
 - [ ] 10.1 Final run of every "Check" step on the live site.
