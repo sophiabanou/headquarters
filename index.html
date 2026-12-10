@@ -4,12 +4,27 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Headquarters</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="theme-color" content="#1f1416" />
     <style>
-      html, body { margin: 0; height: 100%; background: #1a1c1a; overflow: hidden; }
+      html, body { margin: 0; height: 100%; background: #1f1416; overflow: hidden; }
       canvas { display: block; }
+      /* Inline so it paints before any script runs; src/ui/loadingScreen.js removes it. */
+      .loading-screen {
+        position: fixed; inset: 0; z-index: 6;
+        display: flex; align-items: center; justify-content: center;
+        background: #080908; color: #6b6a60;
+        font-family: 'VT323', 'Courier New', monospace; font-size: 1.5rem;
+        letter-spacing: 0.3em; text-transform: lowercase;
+        transition: opacity 1.4s ease;
+      }
+      .loading-screen span { animation: loading-breathe 2.8s ease-in-out infinite; }
+      .loading-screen.done { opacity: 0; pointer-events: none; }
+      @keyframes loading-breathe { 0%, 100% { opacity: 0.85; } 50% { opacity: 0.25; } }
     </style>
   </head>
   <body>
+    <div class="loading-screen"><span>waking up</span></div>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

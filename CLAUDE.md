@@ -3,7 +3,7 @@
 A first person 3D launcher for my personal tools, set in a foggy, unsettling version of my mind. Vite + Three.js, plain JS, deployed to GitHub Pages at `/headquarters/`.
 
 - Vision and decisions: [HANDOFF.md](HANDOFF.md)
-- Step by step plan: [ROADMAP.md](ROADMAP.md). Work on the next unchecked step and tick it off when it's done.
+- Step by step plan: [ROADMAP.md](ROADMAP.md). Only work on roadmap steps when I ask. Tick a step off when it's done.
 
 ## Rules
 

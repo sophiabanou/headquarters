@@ -1,0 +1,66 @@
+.start-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.4rem;
+  background: rgba(8, 9, 8, 0.92);
+  color: #b8b4a4;
+  font-family: var(--retro-font);
+  text-transform: uppercase;
+  letter-spacing: 0.3em;
+  cursor: pointer;
+  user-select: none;
+  -webkit-font-smoothing: none;
+}
+
+.start-screen[hidden] {
+  display: none;
+}
+
+.start-screen.paused {
+  background: rgba(8, 9, 8, 0.7);
+}
+
+.start-title {
+  font-size: 1.15rem;
+  color: #6b6a60;
+}
+
+.start-action {
+  font-size: 1.9rem;
+  animation: start-breathe 3.5s ease-in-out infinite;
+}
+
+.start-hint {
+  position: absolute;
+  bottom: 2rem;
+  font-size: 1rem;
+  color: #55544c;
+  letter-spacing: 0.2em;
+}
+
+@keyframes start-breathe {
+  0%, 100% { opacity: 0.9; }
+  50% { opacity: 0.35; }
+}
+
+.start-settings {
+  padding: 0.1rem 0.6rem;
+  border: 1px solid #3b3a35;
+  background: none;
+  color: #6b6a60;
+  font: inherit;
+  font-size: 1rem;
+  letter-spacing: 0.2em;
+  text-transform: inherit;
+  cursor: pointer;
+}
+
+.start-settings:hover {
+  border-color: #8a877a;
+  color: #b8b4a4;
+}
