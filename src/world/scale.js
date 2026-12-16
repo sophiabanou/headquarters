@@ -1,5 +1,9 @@
 import { config } from '../config.js'
 
+// The whole house is built at the sizes below, then scaled up by this as one piece. The player
+// isn't scaled, so above 1 makes them feel smaller in it.
+export const WORLD_SCALE = 1.07
+
 // Real-world sizes in meters. Build every room and prop against these so things read right from
 // eye height. Heights are from the floor unless noted; [w, d, h] is width, depth, height.
 export const SCALE = {

@@ -5,8 +5,10 @@ import { dressHouse } from './intrusions.js'
 import { buildOutside } from './outside.js'
 import { furnishHouse } from './furniture.js'
 import { projects } from '../projects.js'
+import { spawn as houseSpawn } from './house.js'
+import { WORLD_SCALE } from './scale.js'
 
-export { spawn } from './house.js'
+export const spawn = { ...houseSpawn, position: houseSpawn.position.map((c) => c * WORLD_SCALE) }
 
 // Place modules by project id: places/<id>.js exports createPlace, and optionally `site`, the
 // name of the spot it wants (SPOTS in house.js: living-northwest, living-northeast, bedroom, study,
@@ -20,7 +22,9 @@ const placeModules = Object.fromEntries(
 
 export function createHub({ scene, controls, interaction, overlay, audio }) {
   const root = new THREE.Group()
+  root.scale.setScalar(WORLD_SCALE)
   scene.add(root)
+  root.updateMatrixWorld(true)
   const build = createBuilder({ parent: root, controls, interaction, audio })
 
   buildHouse(build)

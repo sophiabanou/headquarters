@@ -16,6 +16,8 @@ const MOVE_KEYS = {
 const RUN_KEYS = ['ShiftLeft', 'ShiftRight']
 // Below this (m/s) the player is easing to a stop, not stepping.
 const MIN_STEP_SPEED = 0.3
+// Overlap (m) too small to count as touching a collider.
+const TOUCH = 1e-6
 
 const forward = new THREE.Vector3()
 const right = new THREE.Vector3()
@@ -98,7 +100,9 @@ export function createControls(camera, domElement) {
   function moveAxis(axis, delta) {
     if (delta === 0) return
     position[axis] += delta
-    const r = p.radius
+    // Shrunk by TOUCH: snapping to an edge can round to a hair inside, which would otherwise count
+    // as overlapping and fling the player out the far side on the next move.
+    const r = p.radius - TOUCH
     for (const b of colliders) {
       if (b.max.y <= position.y + p.stepHeight || b.min.y >= position.y + p.height) continue
       if (
@@ -109,7 +113,7 @@ export function createControls(camera, domElement) {
       ) {
         continue
       }
-      position[axis] = delta > 0 ? b.min[axis] - r : b.max[axis] + r
+      position[axis] = delta > 0 ? b.min[axis] - p.radius : b.max[axis] + p.radius
       velocity[axis] = 0
     }
   }

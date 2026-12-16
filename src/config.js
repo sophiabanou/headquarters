@@ -69,6 +69,13 @@ export const config = {
       distance: 5,
       decay: 2,
     },
+    // The grow lamp over Sprig's plant: warm and steady, so the plant reads from across the room.
+    growLamp: {
+      color: 0xffe2c0,
+      intensity: 2.0,
+      distance: 3.5,
+      decay: 2,
+    },
     // Bare bulbs. Rooms can override any of these per bulb.
     bulb: {
       color: 0xffd9a0,

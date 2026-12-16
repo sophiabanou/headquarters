@@ -118,14 +118,6 @@ function paintTextures() {
     return mix(paint, rustColor, eat)
   })
 
-  // Flesh: muted, damp mauve-red with darker veins. Used sparingly.
-  const flesh = texture((u, v) => {
-    const base = mix([92, 48, 50], [140, 86, 82], n.fbm(u, v, 4))
-    const vein = 1 - smooth(clamp01(Math.abs(n2.fbm(u, v, 4, 3) - 0.5) * 18))
-    const sheen = smooth(clamp01((n.noise(u, v, 8) - 0.6) * 4)) * 25
-    return mix(base, [58, 22, 34], vein * 0.8).map((c) => c + sheen)
-  })
-
   // Grey matter: mottled pinkish gray with faint capillaries. Folds come from geometry, not here.
   const capillary = (u, v, field, cells, width) => 1 - smooth(clamp01(Math.abs(field.fbm(u, v, cells, 3) - 0.5) * width))
   const tissue = texture((u, v) => {
@@ -171,7 +163,7 @@ function paintTextures() {
     return 222 + (n.fbm(u, v, 8) - 0.5) * 36 - dirt + chip
   })
 
-  return { concrete, tile, plaster, wood, rust, flesh, tissue, membrane, vessel, grain, plain, soil, fabric, grime }
+  return { concrete, tile, plaster, wood, rust, tissue, membrane, vessel, grain, plain, soil, fabric, grime }
 }
 
 let cache = null
@@ -190,9 +182,7 @@ export function materials() {
     ceiling: retroMaterial({ color: 0x6a6a62, map: t.concrete }),
     trim: retroMaterial({ color: 0x3b3a35, map: t.plain }),
     wood: retroMaterial({ map: t.wood }),
-    concrete: retroMaterial({ color: 0x9a968a, map: t.concrete }),
     rust: retroMaterial({ map: t.rust }),
-    flesh: retroMaterial({ map: t.flesh }),
     // Brain. Vertex colors darken the folds; pulse is the heartbeat swell in meters.
     tissue: retroMaterial({ map: t.tissue, vertexColors: true, pulse: 0.01 }),
     tissueCeiling: retroMaterial({ color: 0xb8a8a8, map: t.tissue, vertexColors: true, pulse: 0.014 }),
@@ -202,11 +192,9 @@ export function materials() {
     vein: retroMaterial({ color: 0x4a3452, map: t.vessel, pulse: 0.006, ...onSurface }),
     nerve: retroMaterial({ color: 0xc4a4a0, map: t.vessel, pulse: 0.004, ...onSurface }),
     strand: retroMaterial({ color: 0x9a8c88 }),
-    root: retroMaterial({ color: 0xa89478, map: t.vessel }),
     // Double sided: the pot is open at the top and its inside shows.
     pot: retroMaterial({ color: 0x8a4c34, map: t.plain, side: THREE.DoubleSide }),
     soil: retroMaterial({ color: 0x2a1f18, map: t.soil }),
-    leaf: retroMaterial({ color: 0x55703c, side: THREE.DoubleSide }),
     stem: retroMaterial({ color: 0x4a5a30 }),
     cord: retroMaterial({ color: 0x151515 }),
     metal: retroMaterial({ color: 0x7a6a48, map: t.plain }),
