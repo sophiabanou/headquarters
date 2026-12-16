@@ -1,8 +1,6 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { lumpy } from './tissue.js'
-import { beat } from '../core/retroMaterial.js'
-import { config } from '../config.js'
 
 // Brain anatomy built from code: vessels, nerves, the brainstem, neurons, strands, pools.
 // Builders return geometries in parent space; batch() merges them into one mesh per material.
@@ -27,33 +25,6 @@ export function taperedTube(points, r0, r1 = r0, radial = 5) {
     }
   }
   return g
-}
-
-// Branching vessels creeping over a tissue surface, dipping into its grooves.
-// Returns geometries. `trees` starting points; radius of the trunks in meters.
-export function vessels(surface, { trees, radius, rand, length = 2.2, depth = 3 }) {
-  const out = []
-  const step = 0.07
-  const q = new THREE.Vector3()
-  function branch(u, v, angle, r, len, level) {
-    const points = []
-    for (let s = 0; s < len; s += step) {
-      if (u < 0.02 || v < 0.02 || u > surface.width - 0.02 || v > surface.height - 0.02) break
-      const { position } = surface.at(u, v, q)
-      points.push(position.clone().addScaledVector(surface.normal, r * 0.55))
-      angle += (rand() - 0.5) * 0.55
-      u += Math.cos(angle) * step
-      v += Math.sin(angle) * step
-      if (level < depth && rand() < 0.07) {
-        branch(u, v, angle + (rand() < 0.5 ? 1 : -1) * (0.5 + rand() * 0.6), r * 0.62, len * 0.55, level + 1)
-      }
-    }
-    if (points.length >= 3) out.push(taperedTube(points, r, r * 0.4, r > 0.015 ? 5 : 3))
-  }
-  for (let i = 0; i < trees; i++) {
-    branch(rand() * surface.width, rand() * surface.height, rand() * Math.PI * 2, radius * (0.6 + rand() * 0.6), length * (0.6 + rand() * 0.8), 0)
-  }
-  return out
 }
 
 // Walks over a surface from `start`, heading roughly along `dir`, turning a little each step.
@@ -167,121 +138,9 @@ export function sagPath(a, b, sag, count = 8) {
   })
 }
 
-// Radius of the brainstem at t (0 floor .. 1 ceiling): the cord sinking into the floor, the
-// medulla, the bulging pons, then the peduncles spreading into the ceiling.
-function baseRadius(t) {
-  const bump = (c, w) => Math.exp(-(((t - c) / w) ** 2))
-  return 0.22 + 0.1 * t + 0.65 * t ** 9 + 0.2 * bump(0.62, 0.13) + 0.05 * bump(0.3, 0.08)
-}
-
-// The brainstem, floor to ceiling; scale widens it. Returns { core, fibers, arteries, collar }.
-export function brainstem({ x, z, bottom, top, rand, scale = 1 }) {
-  const height = top - bottom
-  const stemRadius = (t) => baseRadius(t) * scale
-  const profile = []
-  for (let i = 0; i <= 40; i++) {
-    const t = i / 40
-    profile.push(new THREE.Vector2(stemRadius(t), bottom - 0.05 + t * (height + 0.1)))
-  }
-  const core = lumpy(new THREE.LatheGeometry(profile, 22).translate(x, 0, z), 0.035, 5)
-
-  // Fine fibers lying on the surface, striating it.
-  const fibers = []
-  const count = 20
-  for (let k = 0; k < count; k++) {
-    const phase = (k / count) * Math.PI * 2 + rand() * 0.15
-    const twist = 0.25 + rand() * 0.15
-    // Run on into the floor and ceiling.
-    const t0 = -0.03
-    const t1 = 1.03
-    const pts = []
-    for (let i = 0; i <= 24; i++) {
-      const t = t0 + (t1 - t0) * (i / 24)
-      const r = stemRadius(t) + 0.012
-      const a = phase + t * twist
-      pts.push(new THREE.Vector3(x + Math.cos(a) * r, bottom + t * height, z + Math.sin(a) * r))
-    }
-    const r = 0.014 + rand() * 0.014
-    fibers.push(taperedTube(pts, r, r * 0.8, 4))
-  }
-
-  // Two arteries climbing it, with side branches.
-  const arteries = []
-  for (let k = 0; k < 2; k++) {
-    const pts = []
-    for (let i = 0; i <= 30; i++) {
-      const t = 0.03 + (i / 30) * 0.94
-      const a = k * Math.PI + 0.6 + Math.sin(t * 5 + k) * 0.35
-      const r = stemRadius(t) + 0.03
-      pts.push(new THREE.Vector3(x + Math.cos(a) * r, bottom + t * height, z + Math.sin(a) * r))
-      if (i % 5 === 2) {
-        const side = rand() < 0.5 ? -1 : 1
-        const b = []
-        for (let j = 0; j <= 8; j++) {
-          const tb = t + j * 0.012
-          const ab = a + side * j * 0.1
-          const rb = stemRadius(tb) + 0.02
-          b.push(new THREE.Vector3(x + Math.cos(ab) * rb, bottom + tb * height, z + Math.sin(ab) * rb))
-        }
-        arteries.push(taperedTube(b, 0.012, 0.004, 4))
-      }
-    }
-    arteries.push(taperedTube(pts, 0.022, 0.016, 5))
-  }
-  // A collar of tissue where it sinks into the floor.
-  const collar = []
-  for (let k = 0; k < 6; k++) {
-    const a = (k / 6) * Math.PI * 2 + rand() * 0.5
-    const r = (0.26 + rand() * 0.06) * scale
-    const s = scale
-    collar.push(blob([x + Math.cos(a) * r, bottom + 0.02, z + Math.sin(a) * r], [(0.16 + rand() * 0.08) * s, (0.09 + rand() * 0.05) * s, (0.16 + rand() * 0.08) * s], 0.3))
-  }
-  return { core, fibers, arteries, collar }
-}
-
-// A neuron living in a tissue surface: its cell body half sunk at (u, v), dendrites branching
-// out across the surface, one longer axon. Returns { soma, branches }.
-export function surfaceNeuron(surface, u, v, { rand, size = 0.07 }) {
-  const { position } = surface.at(u, v)
-  const center = position.clone().addScaledVector(surface.normal, size * 0.3)
-  const facing = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), surface.normal)
-  const body = new THREE.SphereGeometry(1, 12, 9).scale(size, size, size * 0.6).applyQuaternion(facing)
-  const soma = lumpy(body.translate(center.x, center.y, center.z), size * 0.2, 12)
-  const branches = []
-  const q = new THREE.Vector3()
-  const grow = (u, v, angle, r, len, level) => {
-    const pts = []
-    const step = 0.035
-    for (let s = 0; s < len; s += step) {
-      if (u < 0.02 || v < 0.02 || u > surface.width - 0.02 || v > surface.height - 0.02) break
-      pts.push(surface.at(u, v, q).position.clone().addScaledVector(surface.normal, r * 0.6))
-      angle += (rand() - 0.5) * 0.7
-      u += Math.cos(angle) * step
-      v += Math.sin(angle) * step
-      if (level < 3 && s > 0.06 && rand() < 0.12) grow(u, v, angle + (rand() < 0.5 ? 1 : -1) * (0.4 + rand() * 0.5), r * 0.65, len * 0.6, level + 1)
-    }
-    if (pts.length >= 3) branches.push(taperedTube(pts, r, r * 0.3, 3))
-  }
-  const dendrites = 6 + Math.floor(rand() * 3)
-  for (let k = 0; k < dendrites; k++) {
-    const a = (k / dendrites) * Math.PI * 2 + rand() * 0.4
-    grow(u + Math.cos(a) * size * 0.8, v + Math.sin(a) * size * 0.8, a, size * 0.16, 0.3 + rand() * 0.35, 0)
-  }
-  const a = rand() * Math.PI * 2
-  grow(u + Math.cos(a) * size, v + Math.sin(a) * size, a, size * 0.2, 1.4 + rand() * 1.2, 3)
-  return { soma, branches }
-}
-
 // Thin web strand between two points, sagging a little.
 export function strand(a, b, rand) {
   return taperedTube(sagPath(a, b, 0.04 + rand() * 0.12, 10), 0.011, 0.008, 3)
-}
-
-// Lump of tissue (squashed, roughened sphere) at a point. scale: [x, y, z] radii in meters.
-export function blob(at, scale, amount = 0.25) {
-  const [sx, sy, sz] = scale
-  const g = new THREE.SphereGeometry(1, 12, 9).scale(sx, sy, sz).translate(...v3(at).toArray())
-  return lumpy(g, Math.min(sx, sy, sz) * amount, 5)
 }
 
 let fluidMaterial = null
@@ -351,16 +210,6 @@ export function signals(curves, { count = 6, speed = 1.4, color = 0xc8dcff, rand
       material.dispose()
       geometry.dispose()
     },
-  }
-}
-
-// Faint light that swells with the heartbeat.
-export function pulseLight(light) {
-  const base = light.intensity
-  let t = 0
-  return (dt) => {
-    t += dt
-    light.intensity = base * (0.55 + 0.45 * Math.min(1, beat(t * config.brain.beatRate)))
   }
 }
 

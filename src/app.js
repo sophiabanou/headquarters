@@ -14,6 +14,7 @@ import { createOverlay } from './ui/overlay.js'
 import { createSettingsPanel } from './ui/settingsPanel.js'
 import { finishLoading } from './ui/loadingScreen.js'
 import { getProject } from './projects.js'
+import { setCalm } from './core/motion.js'
 import { createHub, spawn } from './world/hub.js'
 import { createAtmosphere } from './world/atmosphere.js'
 import { config } from './config.js'
@@ -48,6 +49,7 @@ function applySettings(s) {
   setWobble(!s.reduced && config.retro.wobble)
   setSteadyLights(s.reduced)
   setPulse(!s.reduced)
+  setCalm(s.reduced)
   controls.setHeadBob(!s.reduced)
 }
 const settings = loadSettings()

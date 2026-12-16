@@ -68,9 +68,9 @@ const mistFog = `
     for (int i = 0; i < ${MIST_STEPS}; i++) mistTau += mistAt(cameraPosition + mistDir * (float(i) + mistJitter) * mistStep);
     mistTau *= mistStep;
     #ifdef FOG_EXP2
-      float fogTau = fogDensity * fogDensity * vFogDepth * vFogDepth;
+      float fogTau = uFogScale * fogDensity * fogDensity * vFogDepth * vFogDepth;
     #else
-      float fogTau = -log(1.0 - smoothstep(fogNear, fogFar, vFogDepth) + 1e-4);
+      float fogTau = -uFogScale * log(1.0 - smoothstep(fogNear, fogFar, vFogDepth) + 1e-4);
     #endif
     vec3 fogTint = mix(fogColor, fogColor * uMistShape.y, mistTau / (fogTau + mistTau + 1e-4));
     gl_FragColor.rgb = mix(gl_FragColor.rgb, fogTint, 1.0 - exp(-fogTau - mistTau));
@@ -105,11 +105,13 @@ export function setSnapResolution(width, height) {
 }
 
 // `pulse`: meters the surface swells along its normals on each heartbeat; 0 for still things.
-export function retroMaterial({ pulse = 0, ...params } = {}) {
+// `fogScale`: multiplies the fog's density for this material, for things meant to sit deeper in
+// the murk than their distance says.
+export function retroMaterial({ pulse = 0, fogScale = 1, ...params } = {}) {
   const material = new THREE.MeshLambertMaterial(params)
 
   material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, uniforms, { uPulse: { value: pulse } })
+    Object.assign(shader.uniforms, uniforms, { uPulse: { value: pulse }, uFogScale: { value: fogScale * fogScale } })
     shader.vertexShader = shader.vertexShader
       .replace(
         '#include <common>',
@@ -161,6 +163,7 @@ export function retroMaterial({ pulse = 0, ...params } = {}) {
         '#include <common>',
         `#include <common>
         uniform float uTime;
+        uniform float uFogScale;
         varying float vAffineW;
         ${mistPars}`,
       )
